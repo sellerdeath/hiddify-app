@@ -111,6 +111,7 @@ class DioHttpClient with InfraLogger {
     String url, {
     CancelToken? cancelToken,
     String? userAgent,
+    Map<String, dynamic>? headers,
     ({String username, String password})? credentials,
     bool proxyOnly = false,
     ResponseType? responseType,
@@ -127,7 +128,13 @@ class DioHttpClient with InfraLogger {
     return dio.get<T>(
       url,
       cancelToken: cancelToken,
-      options: _options(url, userAgent: userAgent, credentials: credentials, responseType: responseType),
+      options: _options(
+        url,
+        userAgent: userAgent,
+        headers: headers,
+        credentials: credentials,
+        responseType: responseType,
+      ),
     );
   }
 
@@ -136,6 +143,7 @@ class DioHttpClient with InfraLogger {
     String path, {
     CancelToken? cancelToken,
     String? userAgent,
+    Map<String, dynamic>? headers,
     ({String username, String password})? credentials,
     bool proxyOnly = false,
     ProgressCallback? onReceiveProgress,
@@ -153,13 +161,14 @@ class DioHttpClient with InfraLogger {
       path,
       cancelToken: cancelToken,
       onReceiveProgress: onReceiveProgress,
-      options: _options(url, userAgent: userAgent, credentials: credentials)..disableRetry = !retry,
+      options: _options(url, userAgent: userAgent, headers: headers, credentials: credentials)..disableRetry = !retry,
     );
   }
 
   Options _options(
     String url, {
     String? userAgent,
+    Map<String, dynamic>? headers,
     ({String username, String password})? credentials,
     ResponseType? responseType,
   }) {
@@ -177,14 +186,24 @@ class DioHttpClient with InfraLogger {
       basicAuth = "Basic ${base64.encode(utf8.encode(userInfo))}";
     }
 
+    final mergedHeaders = <String, dynamic>{
+      "User-Agent": userAgent ?? this.userAgent,
+      if (basicAuth != null) "authorization": basicAuth,
+      // "Accept": "application/json",
+      // "Content-Type": "application/json",
+    };
+    if (headers != null) {
+      for (final entry in headers.entries) {
+        if (entry.key.toLowerCase() == 'user-agent') {
+          mergedHeaders.removeWhere((k, _) => k.toLowerCase() == 'user-agent');
+        }
+        mergedHeaders[entry.key] = entry.value;
+      }
+    }
+
     return Options(
       responseType: responseType,
-      headers: {
-        "User-Agent": userAgent ?? this.userAgent,
-        if (basicAuth != null) "authorization": basicAuth,
-        // "Accept": "application/json",
-        // "Content-Type": "application/json",
-      },
+      headers: mergedHeaders,
     );
   }
 }

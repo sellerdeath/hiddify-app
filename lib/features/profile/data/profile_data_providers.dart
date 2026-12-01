@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:hiddify/core/db/provider/db_providers.dart';
 import 'package:hiddify/core/directories/directories_provider.dart';
 import 'package:hiddify/core/http_client/http_client_provider.dart';
+import 'package:hiddify/core/http_client/subscription_headers.dart';
 import 'package:hiddify/features/profile/data/profile_data_source.dart';
 import 'package:hiddify/features/profile/data/profile_parser.dart';
 import 'package:hiddify/features/profile/data/profile_path_resolver.dart';
@@ -47,5 +48,6 @@ ProfileParser profileParser(Ref ref) {
       unawaited(cancel.then((_) => call.cancel()));
       return call;
     },
+    subscriptionHeaders: () => ref.read(subscriptionHeadersProvider).buildHeaders(),
   );
 }

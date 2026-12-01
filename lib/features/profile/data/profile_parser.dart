@@ -36,6 +36,9 @@ import 'package:meta/meta.dart';
 /// Downloads a URL in the core with the user agent given; [cancel] completing stops it.
 typedef CoreFetch = Future<FetchUrlResponse> Function(String url, String userAgent, {required Future<void> cancel});
 
+/// Returns optional extra HTTP headers (such as Happ User-Agent and HWID headers) for subscription requests only.
+typedef SubscriptionHeadersGetter = Map<String, dynamic>? Function();
+
 /// Told that a download attempt failed with [failure] and attempt [next] of [of] begins.
 typedef DownloadRetryCallback = void Function(ProfileDownloadFailure failure, int next, int of);
 
@@ -80,10 +83,15 @@ class ProfileParser with InfraLogger {
 
   final DioHttpClient _httpClient;
   final CoreFetch? _coreFetch;
+  final SubscriptionHeadersGetter? _subscriptionHeaders;
 
-  ProfileParser({required DioHttpClient httpClient, CoreFetch? coreFetch})
-    : _httpClient = httpClient,
-      _coreFetch = coreFetch;
+  ProfileParser({
+    required DioHttpClient httpClient,
+    CoreFetch? coreFetch,
+    SubscriptionHeadersGetter? subscriptionHeaders,
+  }) : _httpClient = httpClient,
+       _coreFetch = coreFetch,
+       _subscriptionHeaders = subscriptionHeaders;
   TaskEither<ProfileFailure, ProfileEntriesCompanion> addLocal({
     required String id,
     required String content,
@@ -209,34 +217,56 @@ class ProfileParser with InfraLogger {
     final problems = <(DownloadProblem, int?)>[];
     final details = <String>[];
 
-    if (_coreFetch case final coreFetch?) {
-      try {
-        final rs = await coreFetch(link, _httpClient.userAgent, cancel: token.whenCancel.then((_) {}));
-        if (DownloadProblem.ofCore(rs) case final problem?) {
-          final hasStatus = rs.error == FetchUrlError.FETCH_URL_ERROR_NONE;
-          problems.add((problem, hasStatus ? rs.statusCode : null));
-          details.add('core: ${hasStatus ? 'HTTP ${rs.statusCode}' : rs.errorDetail}');
-        } else {
-          await File(tempFilePath).writeAsBytes(rs.body, flush: true);
-          return _flattenHeaders({
-            for (final header in rs.headers)
-              header.name: [
-                for (final h in rs.headers)
-                  if (h.name == header.name) h.value,
-              ],
-          });
+    final customHeaders = _subscriptionHeaders?.call();
+    final hasExtraHeaders =
+        customHeaders != null && customHeaders.keys.any((k) => k.toLowerCase() != 'user-agent');
+    final customUserAgent = customHeaders?.entries
+        .where((e) => e.key.toLowerCase() == 'user-agent')
+        .map((e) => e.value?.toString())
+        .firstOrNull;
+
+    // FetchUrlRequest in hiddify-core only supports userAgent, not arbitrary headers (x-hwid, x-device-*).
+    // Skip coreFetch whenever extra device/HWID headers are required so Dio sends the full header set.
+    if (!hasExtraHeaders) {
+      if (_coreFetch case final coreFetch?) {
+        try {
+          final rs = await coreFetch(
+            link,
+            customUserAgent ?? _httpClient.userAgent,
+            cancel: token.whenCancel.then((_) {}),
+          );
+          if (DownloadProblem.ofCore(rs) case final problem?) {
+            final hasStatus = rs.error == FetchUrlError.FETCH_URL_ERROR_NONE;
+            problems.add((problem, hasStatus ? rs.statusCode : null));
+            details.add('core: ${hasStatus ? 'HTTP ${rs.statusCode}' : rs.errorDetail}');
+          } else {
+            await File(tempFilePath).writeAsBytes(rs.body, flush: true);
+            return _flattenHeaders({
+              for (final header in rs.headers)
+                header.name: [
+                  for (final h in rs.headers)
+                    if (h.name == header.name) h.value,
+                ],
+            });
+          }
+        } catch (err) {
+          if (token.isCancelled) throw _cancelled;
+          // the core could not be asked: this says nothing about the server
+          details.add('core: unavailable');
+          loggy.debug('core download of the profile failed: $err');
         }
-      } catch (err) {
-        if (token.isCancelled) throw _cancelled;
-        // the core could not be asked: this says nothing about the server
-        details.add('core: unavailable');
-        loggy.debug('core download of the profile failed: $err');
+        loggy.debug('core download of the profile failed, downloading it here: ${details.last}');
       }
-      loggy.debug('core download of the profile failed, downloading it here: ${details.last}');
     }
 
     try {
-      final rs = await _httpClient.download(link, tempFilePath, cancelToken: token, retry: false);
+      final rs = await _httpClient.download(
+        link,
+        tempFilePath,
+        cancelToken: token,
+        headers: customHeaders,
+        retry: false,
+      );
       return _flattenHeaders(rs.headers.map);
     } on DioException catch (err) {
       if (CancelToken.isCancel(err)) throw _cancelled;
@@ -280,6 +310,7 @@ class ProfileParser with InfraLogger {
           final response = await _httpClient.get<String>(
             line.trimRight(),
             cancelToken: cancelToken,
+            headers: _subscriptionHeaders?.call(),
             responseType: ResponseType.plain,
           );
           results[currentIndex] = (response.data ?? '').trim();
