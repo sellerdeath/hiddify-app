@@ -24,31 +24,31 @@ extension AppUiStyleBuildContext on BuildContext {
 
 abstract final class OneUiRadii {
   static const double card = 26;
-  static const double dialog = 28;
-  static const double sheet = 28;
+  static const double dialog = 30;
+  static const double sheet = 30;
   static const double pill = 34;
   static const double tile = 20;
 }
 
 abstract final class OneUiColors {
-  // Apple Liquid Glass fixed Light & Dark palettes (no Material You dynamic color)
+  // Apple Liquid Glass fixed Light & OLED Dark palettes (no Material You dynamic color)
   static const Color lightAccent = Color(0xFF007AFF);
   static const Color darkAccent = Color(0xFF0A84FF);
   static const Color lightGreen = Color(0xFF34C759);
   static const Color darkGreen = Color(0xFF30D158);
 
-  // One UI solid surfaces
+  // One UI surfaces — Dark mode is pure OLED black (#000000)
   static const Color oneUiLightCanvas = Color(0xFFF2F2F7);
   static const Color oneUiLightCard = Colors.white;
-  static const Color oneUiDarkCanvas = Color(0xFF0A0A0D);
-  static const Color oneUiDarkCard = Color(0xFF1C1C20);
-  static const Color darkCardHigh = Color(0xFF26262C);
+  static const Color oneUiDarkCanvas = Colors.black;
+  static const Color oneUiDarkCard = Color(0xFF16161A);
+  static const Color darkCardHigh = Color(0xFF222228);
 
-  // Liquid Glass translucent surfaces
-  static const Color glassLightCanvas = Color(0xFFEEF3FB);
-  static const Color glassLightCard = Color(0xCCFFFFFF);
-  static const Color glassDarkCanvas = Color(0xFF060912);
-  static const Color glassDarkCard = Color(0x9E192030);
+  // Liquid Glass translucent surfaces — Dark mode is pure OLED black (#000000) base
+  static const Color glassLightCanvas = Color(0xFFF0F4FA);
+  static const Color glassLightCard = Color(0xB8FFFFFF);
+  static const Color glassDarkCanvas = Colors.black;
+  static const Color glassDarkCard = Color(0x1EFFFFFF);
 
   static final ColorScheme liquidLightScheme = ColorScheme.fromSeed(
     seedColor: lightAccent,
@@ -57,7 +57,7 @@ abstract final class OneUiColors {
     secondary: const Color(0xFF5856D6),
     surface: glassLightCanvas,
     onSurface: const Color(0xFF0B1220),
-    onSurfaceVariant: const Color(0xFF556070),
+    onSurfaceVariant: const Color(0xFF526072),
     error: const Color(0xFFFF3B30),
   );
 
@@ -67,16 +67,15 @@ abstract final class OneUiColors {
     primary: darkAccent,
     onPrimary: Colors.white,
     secondary: const Color(0xFF5E5CE6),
-    surface: glassDarkCanvas,
-    onSurface: const Color(0xFFF3F6FC),
-    onSurfaceVariant: const Color(0xFF9BA7BC),
+    surface: Colors.black,
+    onSurface: const Color(0xFFF5F8FF),
+    onSurfaceVariant: const Color(0xFF98A4B8),
     error: const Color(0xFFFF453A),
   );
 
   static Color canvasColor(Brightness brightness, {bool trueBlack = false, bool isGlass = false}) {
     if (brightness == Brightness.dark) {
-      if (trueBlack) return Colors.black;
-      return isGlass ? glassDarkCanvas : oneUiDarkCanvas;
+      return Colors.black;
     }
     return isGlass ? glassLightCanvas : oneUiLightCanvas;
   }
@@ -90,8 +89,8 @@ abstract final class OneUiColors {
 
   static Color glassBorderColor(Brightness brightness) =>
       brightness == Brightness.dark
-          ? Colors.white.withValues(alpha: 0.16)
-          : Colors.white.withValues(alpha: 0.85);
+          ? Colors.white.withValues(alpha: 0.22)
+          : Colors.white.withValues(alpha: 0.90);
 
   static Color dividerColor(Brightness brightness) =>
       brightness == Brightness.dark
@@ -110,7 +109,7 @@ ThemeData applyOneUiTheme(
   final canvas = OneUiColors.canvasColor(brightness, trueBlack: trueBlack, isGlass: isGlass);
   final card = OneUiColors.cardColor(brightness, isGlass: isGlass);
   final dialogBg = isGlass
-      ? (isDark ? const Color(0xE8161C2A) : const Color(0xF0FFFFFF))
+      ? (isDark ? const Color(0xE0111622) : const Color(0xEBFFFFFF))
       : card;
   final glassBorder = OneUiColors.glassBorderColor(brightness);
   final divider = OneUiColors.dividerColor(brightness);
@@ -124,8 +123,8 @@ ThemeData applyOneUiTheme(
     surfaceContainerLow: card,
     surfaceContainer: card,
     surfaceContainerHigh: isDark
-        ? (isGlass ? const Color(0xCC242D40) : OneUiColors.darkCardHigh)
-        : (isGlass ? const Color(0xDCE5EEFC) : const Color(0xFFEAEAF0)),
+        ? (isGlass ? const Color(0x2EFFFFFF) : OneUiColors.darkCardHigh)
+        : (isGlass ? const Color(0xD8E6EFFC) : const Color(0xFFEAEAF0)),
   );
 
   return base.copyWith(
@@ -173,7 +172,7 @@ ThemeData applyOneUiTheme(
     ),
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: isGlass
-          ? (isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.72))
+          ? (isDark ? Colors.white.withValues(alpha: 0.11) : Colors.white.withValues(alpha: 0.72))
           : (isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7)),
       side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
       shape: const StadiumBorder(),
@@ -202,7 +201,7 @@ ThemeData applyOneUiTheme(
           return switchActive;
         }
         return isDark
-            ? Colors.white.withValues(alpha: 0.22)
+            ? Colors.white.withValues(alpha: 0.20)
             : const Color(0xFF787880).withValues(alpha: 0.22);
       }),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -235,7 +234,7 @@ ThemeData applyOneUiTheme(
       elevation: isGlass ? 0 : 2,
       highlightElevation: isGlass ? 2 : 4,
       backgroundColor: isGlass
-          ? (isDark ? const Color(0xD61D2638) : const Color(0xE8FFFFFF))
+          ? (isDark ? const Color(0x40FFFFFF) : const Color(0xE8FFFFFF))
           : null,
       foregroundColor: isGlass ? scheme.primary : null,
       shape: RoundedRectangleBorder(
@@ -249,10 +248,10 @@ ThemeData applyOneUiTheme(
         shape: const WidgetStatePropertyAll(StadiumBorder()),
         backgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return scheme.primary.withValues(alpha: isDark ? 0.26 : 0.16);
+            return scheme.primary.withValues(alpha: isDark ? 0.28 : 0.16);
           }
           if (isGlass) {
-            return isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.55);
+            return isDark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.55);
           }
           return isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7);
         }),
@@ -271,20 +270,6 @@ ThemeData applyOneUiTheme(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
-      ),
-    ),
-    navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: Colors.transparent,
-      indicatorShape: const StadiumBorder(),
-      indicatorColor: scheme.primary.withValues(alpha: isDark ? 0.24 : 0.15),
-      selectedIconTheme: IconThemeData(color: scheme.primary),
-      unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
-      selectedLabelTextStyle: base.textTheme.labelMedium?.copyWith(
-        color: scheme.primary,
-        fontWeight: FontWeight.w700,
-      ),
-      unselectedLabelTextStyle: base.textTheme.labelMedium?.copyWith(
-        color: scheme.onSurfaceVariant,
       ),
     ),
   );

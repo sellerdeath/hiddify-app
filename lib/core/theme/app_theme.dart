@@ -38,14 +38,14 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: mode.trueBlack ? Colors.black : scheme.surface,
+      scaffoldBackgroundColor: Colors.black,
       fontFamily: fontFamily,
       extensions: <ThemeExtension<dynamic>>{
         ConnectionButtonTheme.light,
         AppUiStyleExtension(uiStyle),
       },
     );
-    return applyOneUiTheme(base, isDark: true, trueBlack: mode.trueBlack, uiStyle: uiStyle);
+    return applyOneUiTheme(base, isDark: true, trueBlack: true, uiStyle: uiStyle);
   }
 
   CupertinoThemeData cupertinoThemeData(bool sysDark, ColorScheme? lightColorScheme, ColorScheme? darkColorScheme) {

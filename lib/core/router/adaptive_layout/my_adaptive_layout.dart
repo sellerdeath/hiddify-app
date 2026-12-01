@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
@@ -30,6 +31,7 @@ class MyAdaptiveLayout extends HookConsumerWidget {
     final t = ref.watch(translationsProvider).requireValue;
     final actions = _actions(t, showProfilesAction, isMobileBreakpoint);
     final isDesktop = Breakpoint(context).isDesktop();
+    final selectedIndex = navigationShell.currentIndex.clamp(0, actions.length - 1);
 
     // focus switch management
     final primaryFocusHash = useState<int?>(null);
@@ -90,30 +92,13 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                           right: false,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-                            child: OneUiGlassSurface(
-                              borderRadius: OneUiRadii.card,
-                              blurSigma: 28,
-                              child: FocusScope(
-                                node: navScopeNode,
-                                child: NavigationRail(
-                                  extended: isDesktop,
-                                  minWidth: 78,
-                                  groupAlignment: -0.85,
-                                  labelType: isDesktop
-                                      ? NavigationRailLabelType.none
-                                      : NavigationRailLabelType.all,
-                                  destinations: _navRailDests(actions),
-                                  selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
-                                  onDestinationSelected: (index) => _onTap(context, index),
-                                  trailing: isDesktop
-                                      ? const Expanded(
-                                          child: Align(
-                                            alignment: Alignment.bottomCenter,
-                                            child: SizedBox(width: 220, child: SideBarStatsOverview()),
-                                          ),
-                                        )
-                                      : null,
-                                ),
+                            child: FocusScope(
+                              node: navScopeNode,
+                              child: _AdaptiveGlassSidebar(
+                                actions: actions,
+                                selectedIndex: selectedIndex,
+                                extended: isDesktop,
+                                onSelected: (index) => _onTap(context, index),
                               ),
                             ),
                           ),
@@ -126,7 +111,7 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                       node: navScopeNode,
                       child: _LiquidGlassPillNavBar(
                         actions: actions,
-                        selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
+                        selectedIndex: selectedIndex,
                         onSelected: (index) => _onTap(context, index),
                       ),
                     )
@@ -149,9 +134,155 @@ class MyAdaptiveLayout extends HookConsumerWidget {
     if (!isMobileBreakpoint) ShellRouteAction(Icons.description_rounded, t.pages.logs.title),
     if (!isMobileBreakpoint) ShellRouteAction(Icons.info_rounded, t.pages.about.title),
   ];
+}
 
-  List<NavigationRailDestination> _navRailDests(List<ShellRouteAction> actions) =>
-      actions.map((e) => NavigationRailDestination(icon: Icon(e.icon), label: Text(e.title))).toList();
+class _AdaptiveGlassSidebar extends StatelessWidget {
+  const _AdaptiveGlassSidebar({
+    required this.actions,
+    required this.selectedIndex,
+    required this.extended,
+    required this.onSelected,
+  });
+
+  final List<ShellRouteAction> actions;
+  final int selectedIndex;
+  final bool extended;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final isGlass = context.isLiquidGlass;
+    final activeBg = isGlass
+        ? (isDark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.80))
+        : theme.colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.14);
+
+    final content = SizedBox(
+      width: extended ? 228 : 84,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        child: Column(
+          children: [
+            for (var i = 0; i < actions.length; i++) ...[
+              _SidebarItem(
+                action: actions[i],
+                selected: i == selectedIndex,
+                extended: extended,
+                activeBg: activeBg,
+                isGlass: isGlass,
+                onTap: () => onSelected(i),
+              ),
+              const Gap(6),
+            ],
+            if (extended) ...[
+              const Spacer(),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2),
+                child: SideBarStatsOverview(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (isGlass) {
+      return OneUiGlassSurface(
+        borderRadius: OneUiRadii.card,
+        blurSigma: 30,
+        child: Material(color: Colors.transparent, child: content),
+      );
+    }
+
+    return Material(
+      color: OneUiColors.cardColor(theme.brightness),
+      borderRadius: BorderRadius.circular(OneUiRadii.card),
+      clipBehavior: Clip.antiAlias,
+      child: content,
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.action,
+    required this.selected,
+    required this.extended,
+    required this.activeBg,
+    required this.isGlass,
+    required this.onTap,
+  });
+
+  final ShellRouteAction action;
+  final bool selected;
+  final bool extended;
+  final Color activeBg;
+  final bool isGlass;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fg = selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: extended ? 14 : 8,
+            vertical: extended ? 11 : 10,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? activeBg : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+            border: selected && isGlass
+                ? Border.all(color: OneUiColors.glassBorderColor(theme.brightness))
+                : null,
+          ),
+          child: extended
+              ? Row(
+                  children: [
+                    Icon(action.icon, size: 22, color: fg),
+                    const Gap(12),
+                    Expanded(
+                      child: Text(
+                        action.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: fg,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(action.icon, size: 22, color: fg),
+                    const Gap(4),
+                    Text(
+                      action.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: fg,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 class _LiquidGlassPillNavBar extends StatelessWidget {
@@ -169,9 +300,10 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final activeBg = isDark
-        ? Colors.white.withValues(alpha: 0.16)
-        : Colors.white.withValues(alpha: 0.82);
+    final isGlass = context.isLiquidGlass;
+    final activeBg = isGlass
+        ? (isDark ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.84))
+        : theme.colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.14);
 
     return SafeArea(
       top: false,
@@ -201,7 +333,7 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: i == selectedIndex ? activeBg : Colors.transparent,
                               borderRadius: BorderRadius.circular(26),
-                              border: i == selectedIndex
+                              border: i == selectedIndex && isGlass
                                   ? Border.all(color: OneUiColors.glassBorderColor(theme.brightness))
                                   : null,
                             ),

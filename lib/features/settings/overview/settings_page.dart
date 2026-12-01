@@ -235,8 +235,8 @@ class SettingsPage extends HookConsumerWidget {
 
     Widget buildDetailPane(_SettingsPane pane) {
       return switch (pane) {
-        _SettingsPane.general => const GeneralPage(),
-        _SettingsPane.chain => hasAnyProfile ? const ChainOptionsPage() : const GeneralPage(),
+        _SettingsPane.general => const GeneralPage(embedded: true),
+        _SettingsPane.chain => hasAnyProfile ? const ChainOptionsPage() : const GeneralPage(embedded: true),
         _SettingsPane.routing => const RoutingOptionsPage(routeRule: null),
         _SettingsPane.dns => const DnsOptionsPage(),
         _SettingsPane.inbound => const InboundOptionsPage(),

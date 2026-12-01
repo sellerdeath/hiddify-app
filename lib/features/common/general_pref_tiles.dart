@@ -94,16 +94,17 @@ class ThemeModePrefTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
 
-    final themeMode = ref.watch(themePreferencesProvider);
+    final rawThemeMode = ref.watch(themePreferencesProvider);
+    final themeMode = rawThemeMode == AppThemeMode.black ? AppThemeMode.dark : rawThemeMode;
+    const availableModes = [AppThemeMode.system, AppThemeMode.light, AppThemeMode.dark];
 
     return ListTile(
       title: Text(t.pages.settings.general.themeMode),
       subtitle: Text(themeMode.present(t)),
-      leading: Icon(switch (ref.watch(themePreferencesProvider)) {
+      leading: Icon(switch (themeMode) {
         AppThemeMode.system => Icons.auto_awesome_rounded,
         AppThemeMode.light => Icons.light_mode_rounded,
-        AppThemeMode.dark => Icons.dark_mode_rounded,
-        AppThemeMode.black => Icons.contrast_rounded,
+        AppThemeMode.dark || AppThemeMode.black => Icons.dark_mode_rounded,
       }),
       onTap: () async {
         final selectedThemeMode = await ref
@@ -112,7 +113,7 @@ class ThemeModePrefTile extends ConsumerWidget {
               title: t.pages.settings.general.themeMode,
               selected: themeMode,
               onReset: () => ref.read(themePreferencesProvider.notifier).changeThemeMode(AppThemeMode.system),
-              options: AppThemeMode.values,
+              options: availableModes,
               getTitle: (e) => e.present(t),
             );
         if (selectedThemeMode != null) {

@@ -412,11 +412,7 @@ class OneUiQuickServersPane extends ConsumerWidget {
     final liveGroup = ref.watch(proxiesOverviewNotifierProvider).valueOrNull;
     final preselect = ref.watch(preselectProxyProvider);
 
-    return Material(
-      color: OneUiColors.cardColor(theme.brightness),
-      borderRadius: BorderRadius.circular(OneUiRadii.card),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    final inner = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -472,7 +468,21 @@ class OneUiQuickServersPane extends ConsumerWidget {
                   ),
           ),
         ],
-      ),
+      );
+
+    if (context.isLiquidGlass) {
+      return OneUiGlassSurface(
+        borderRadius: OneUiRadii.card,
+        blurSigma: 26,
+        child: Material(color: Colors.transparent, child: inner),
+      );
+    }
+
+    return Material(
+      color: OneUiColors.cardColor(theme.brightness),
+      borderRadius: BorderRadius.circular(OneUiRadii.card),
+      clipBehavior: Clip.antiAlias,
+      child: inner,
     );
   }
 }
