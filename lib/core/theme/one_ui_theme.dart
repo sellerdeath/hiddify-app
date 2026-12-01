@@ -87,15 +87,16 @@ ThemeData applyOneUiTheme(
         borderRadius: BorderRadius.circular(OneUiRadii.dialog),
       ),
     ),
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: card,
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      showDragHandle: true,
-      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(OneUiRadii.sheet)),
-      ),
+      showDragHandle: false,
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
     ),
     dividerTheme: DividerThemeData(
       color: divider,
@@ -109,6 +110,7 @@ ThemeData applyOneUiTheme(
       ),
     ),
     switchTheme: SwitchThemeData(
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
           return scheme.onSurface.withValues(alpha: 0.3);
@@ -120,10 +122,11 @@ ThemeData applyOneUiTheme(
           return scheme.primary;
         }
         return isDark
-            ? Colors.white.withValues(alpha: 0.22)
-            : Colors.black.withValues(alpha: 0.18);
+            ? Colors.white.withValues(alpha: 0.24)
+            : Colors.black.withValues(alpha: 0.20);
       }),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackOutlineWidth: const WidgetStatePropertyAll(0),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/failures.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/features/profile/notifier/profiles_update_notifier.dart';
 import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/features/profile/widget/profile_tile.dart';
@@ -16,6 +17,8 @@ class ProfilesModal extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final asyncProfiles = ref.watch(profilesNotifierProvider);
 
     ref.listen(profilesNotifierProvider, (_, next) {
@@ -24,61 +27,69 @@ class ProfilesModal extends HookConsumerWidget {
       }
     });
 
-    final initialSize = PlatformUtils.isDesktop ? .60 : .35;
-    return SafeArea(
-      child: asyncProfiles.when(
-        data: (data) => DraggableScrollableSheet(
-          initialChildSize: initialSize,
-          maxChildSize: 0.85,
-          expand: false,
-          builder: (context, scrollController) => ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-            child: Stack(
-              children: [
-                ListView.separated(
-                  padding: const EdgeInsets.all(12).copyWith(bottom: 12 + 8 + 32),
-                  separatorBuilder: (context, index) => const Gap(12),
-                  controller: scrollController,
-                  itemBuilder: (context, index) => ProfileTile(key: ValueKey(data[index].id), profile: data[index]),
-                  itemCount: data.length,
-                ),
-                Positioned(
-                  bottom: 0,
-                  left: 16,
-                  right: 16,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        FilledButton.icon(
-                          label: Text(t.common.sort, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          icon: const Icon(Icons.sort_rounded),
-                          onPressed: () => ref.read(dialogNotifierProvider.notifier).showSortProfiles(),
+    final buttonStyle = FilledButton.styleFrom(
+      backgroundColor: isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7),
+      foregroundColor: theme.colorScheme.onSurface,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      shape: const StadiumBorder(),
+    );
+
+    final initialSize = PlatformUtils.isDesktop ? .60 : .38;
+    return asyncProfiles.when(
+      data: (data) => DraggableScrollableSheet(
+        initialChildSize: initialSize,
+        maxChildSize: 0.85,
+        expand: false,
+        builder: (context, scrollController) => ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: Stack(
+            children: [
+              ListView.separated(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 72),
+                separatorBuilder: (context, index) => const Gap(10),
+                controller: scrollController,
+                itemBuilder: (context, index) => ProfileTile(key: ValueKey(data[index].id), profile: data[index]),
+                itemCount: data.length,
+              ),
+              Positioned(
+                bottom: 0,
+                left: 14,
+                right: 14,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilledButton.icon(
+                        style: buttonStyle,
+                        label: Text(t.common.sort, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        icon: Icon(Icons.sort_rounded, color: theme.colorScheme.primary, size: 20),
+                        onPressed: () => ref.read(dialogNotifierProvider.notifier).showSortProfiles(),
+                      ),
+                      FilledButton.icon(
+                        style: buttonStyle,
+                        label: Text(
+                          t.pages.profiles.updateSubscriptions,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        FilledButton.icon(
-                          label: Text(
-                            t.pages.profiles.updateSubscriptions,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          icon: const Icon(Icons.sync_rounded),
-                          onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
-                        ),
-                      ],
-                    ),
+                        icon: Icon(Icons.sync_rounded, color: theme.colorScheme.primary, size: 20),
+                        onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Text(t.presentShortError(error)),
       ),
+      loading: () => const SizedBox(height: 160, child: Center(child: CircularProgressIndicator())),
+      error: (error, stackTrace) => Padding(padding: const EdgeInsets.all(20), child: Text(t.presentShortError(error))),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -12,6 +13,7 @@ class NavBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final t = ref.watch(translationsProvider).requireValue;
     final freeSwitch = ref.watch(freeSwitchNotifierProvider);
 
@@ -33,6 +35,9 @@ class NavBar extends ConsumerWidget {
           const Spacer(),
           ActionChip(
             key: const ValueKey("help"),
+            backgroundColor: isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7),
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
             label: Text(t.common.help, style: theme.textTheme.labelLarge!.copyWith(color: textColor)),
             avatar: Icon(Icons.help_outline, color: theme.colorScheme.onSurfaceVariant),
             onPressed: () async => await ref.read(dialogNotifierProvider.notifier).showNoActiveProfile(),

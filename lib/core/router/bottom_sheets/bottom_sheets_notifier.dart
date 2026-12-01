@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/core/router/bottom_sheets/widgets/quick_settings_modal.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
@@ -29,14 +30,22 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
     return await showModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
+      backgroundColor: Colors.transparent,
       constraints: BottomSheetConst.boxConstraints,
       isScrollControlled: isScrollControlled,
-      builder: (context) => ClipRRect(
-        borderRadius: BottomSheetConst.borderRadius,
-        child: Material(
-          color: Colors.transparent,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            0,
+            12,
+            12 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Material(
+            color: OneUiColors.cardColor(Theme.of(context).brightness),
+            borderRadius: BorderRadius.circular(OneUiRadii.sheet),
+            clipBehavior: Clip.antiAlias,
             child: child,
           ),
         ),

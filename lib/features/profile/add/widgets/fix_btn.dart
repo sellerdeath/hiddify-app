@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class FixBtn extends ConsumerWidget {
@@ -14,37 +15,45 @@ class FixBtn extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isMobile = Breakpoint(context).isMobile();
     final color = theme.colorScheme.primary;
-    final borderRadius = BorderRadius.circular(18);
+    final tileBg = isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7);
+    final borderRadius = BorderRadius.circular(22);
 
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: tileBg,
         borderRadius: borderRadius,
-        child: Container(
-          alignment: Alignment.center,
-          // a minimum: a language whose letters are taller (Chinese, Burmese) needs more than the square
-          constraints: BoxConstraints(minHeight: height),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: isMobile ? 32 : 40, color: color),
-              Gap(isMobile ? 4 : 8),
-              Text(
-                title,
-                style: isMobile
-                    ? theme.textTheme.titleSmall!.copyWith(color: color)
-                    : theme.textTheme.titleMedium!.copyWith(color: color),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
-            ],
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: borderRadius,
+          child: Container(
+            alignment: Alignment.center,
+            constraints: BoxConstraints(minHeight: height),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: isMobile ? 28 : 34, color: color),
+                Gap(isMobile ? 6 : 8),
+                Text(
+                  title,
+                  style: isMobile
+                      ? theme.textTheme.labelMedium!.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : theme.textTheme.labelLarge!.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ],
+            ),
           ),
         ),
       ),
