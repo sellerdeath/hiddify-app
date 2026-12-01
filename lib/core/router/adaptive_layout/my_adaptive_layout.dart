@@ -28,7 +28,6 @@ class MyAdaptiveLayout extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
-    final theme = Theme.of(context);
     final actions = _actions(t, showProfilesAction, isMobileBreakpoint);
     final isDesktop = Breakpoint(context).isDesktop();
 
@@ -42,7 +41,6 @@ class MyAdaptiveLayout extends HookConsumerWidget {
         if (event is KeyDownEvent) {
           primaryFocusHash.value = FocusManager.instance.primaryFocus.hashCode;
         } else {
-          // focus node does not change => true.
           if (primaryFocusHash.value == FocusManager.instance.primaryFocus.hashCode) {
             if (branchesScope.values.any((node) => node.hasFocus)) {
               navScopeNode.requestFocus();
@@ -78,27 +76,28 @@ class MyAdaptiveLayout extends HookConsumerWidget {
           const NavigationNotification(canHandlePop: true).dispatch(context);
           return true;
         },
-        child: Material(
-          color: theme.scaffoldBackgroundColor,
-          child: Scaffold(
-            extendBody: isMobileBreakpoint,
-            body: isMobileBreakpoint
-                ? navigationShell
-                : Row(
-                    children: [
-                      SafeArea(
-                        right: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(OneUiRadii.card),
-                            child: ColoredBox(
-                              color: OneUiColors.cardColor(theme.brightness),
+        child: LiquidGlassBackdrop(
+          child: Material(
+            color: Colors.transparent,
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              extendBody: isMobileBreakpoint,
+              body: isMobileBreakpoint
+                  ? navigationShell
+                  : Row(
+                      children: [
+                        SafeArea(
+                          right: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+                            child: OneUiGlassSurface(
+                              borderRadius: OneUiRadii.card,
+                              blurSigma: 28,
                               child: FocusScope(
                                 node: navScopeNode,
                                 child: NavigationRail(
                                   extended: isDesktop,
-                                  minWidth: 76,
+                                  minWidth: 78,
                                   groupAlignment: -0.85,
                                   labelType: isDesktop
                                       ? NavigationRailLabelType.none
@@ -119,20 +118,20 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                             ),
                           ),
                         ),
-                      ),
-                      Expanded(child: Semantics(container: true, child: navigationShell)),
-                    ],
-                  ),
-            bottomNavigationBar: isMobileBreakpoint
-                ? FocusScope(
-                    node: navScopeNode,
-                    child: _OneUiFloatingPillNavBar(
-                      actions: actions,
-                      selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
-                      onSelected: (index) => _onTap(context, index),
+                        Expanded(child: Semantics(container: true, child: navigationShell)),
+                      ],
                     ),
-                  )
-                : null,
+              bottomNavigationBar: isMobileBreakpoint
+                  ? FocusScope(
+                      node: navScopeNode,
+                      child: _LiquidGlassPillNavBar(
+                        actions: actions,
+                        selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
+                        onSelected: (index) => _onTap(context, index),
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ),
       ),
@@ -155,8 +154,8 @@ class MyAdaptiveLayout extends HookConsumerWidget {
       actions.map((e) => NavigationRailDestination(icon: Icon(e.icon), label: Text(e.title))).toList();
 }
 
-class _OneUiFloatingPillNavBar extends StatelessWidget {
-  const _OneUiFloatingPillNavBar({
+class _LiquidGlassPillNavBar extends StatelessWidget {
+  const _LiquidGlassPillNavBar({
     required this.actions,
     required this.selectedIndex,
     required this.onSelected,
@@ -170,7 +169,9 @@ class _OneUiFloatingPillNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final activeBg = theme.colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.14);
+    final activeBg = isDark
+        ? Colors.white.withValues(alpha: 0.16)
+        : Colors.white.withValues(alpha: 0.82);
 
     return SafeArea(
       top: false,
@@ -181,7 +182,8 @@ class _OneUiFloatingPillNavBar extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 340),
             child: OneUiGlassSurface(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              blurSigma: 30,
+              padding: const EdgeInsets.all(6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -190,15 +192,18 @@ class _OneUiFloatingPillNavBar extends StatelessWidget {
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(26),
                           onTap: () => onSelected(i),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
                               color: i == selectedIndex ? activeBg : Colors.transparent,
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(26),
+                              border: i == selectedIndex
+                                  ? Border.all(color: OneUiColors.glassBorderColor(theme.brightness))
+                                  : null,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,

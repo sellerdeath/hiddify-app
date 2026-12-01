@@ -3,34 +3,49 @@ import 'package:flutter/material.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
 import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/core/theme/theme_extensions.dart';
+import 'package:hiddify/core/theme/ui_style_provider.dart';
 
 class AppTheme {
-  AppTheme(this.mode, this.fontFamily);
+  AppTheme(this.mode, this.fontFamily, {this.uiStyle = AppUiStyle.liquidGlass});
   final AppThemeMode mode;
   final String fontFamily;
+  final AppUiStyle uiStyle;
 
   ThemeData lightTheme(ColorScheme? lightColorScheme) {
-    final ColorScheme scheme = lightColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0));
+    final bool isGlass = uiStyle == AppUiStyle.liquidGlass;
+    final ColorScheme scheme = isGlass
+        ? OneUiColors.liquidLightScheme
+        : (lightColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0)));
     final base = ThemeData(
       useMaterial3: true,
+      brightness: Brightness.light,
       colorScheme: scheme,
       fontFamily: fontFamily,
-      extensions: const <ThemeExtension<dynamic>>{ConnectionButtonTheme.light},
+      extensions: <ThemeExtension<dynamic>>{
+        ConnectionButtonTheme.light,
+        AppUiStyleExtension(uiStyle),
+      },
     );
-    return applyOneUiTheme(base, isDark: false);
+    return applyOneUiTheme(base, isDark: false, uiStyle: uiStyle);
   }
 
   ThemeData darkTheme(ColorScheme? darkColorScheme) {
-    final ColorScheme scheme =
-        darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0), brightness: Brightness.dark);
+    final bool isGlass = uiStyle == AppUiStyle.liquidGlass;
+    final ColorScheme scheme = isGlass
+        ? OneUiColors.liquidDarkScheme
+        : (darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0), brightness: Brightness.dark));
     final base = ThemeData(
       useMaterial3: true,
+      brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: mode.trueBlack ? Colors.black : scheme.surface,
       fontFamily: fontFamily,
-      extensions: const <ThemeExtension<dynamic>>{ConnectionButtonTheme.light},
+      extensions: <ThemeExtension<dynamic>>{
+        ConnectionButtonTheme.light,
+        AppUiStyleExtension(uiStyle),
+      },
     );
-    return applyOneUiTheme(base, isDark: true, trueBlack: mode.trueBlack);
+    return applyOneUiTheme(base, isDark: true, trueBlack: mode.trueBlack, uiStyle: uiStyle);
   }
 
   CupertinoThemeData cupertinoThemeData(bool sysDark, ColorScheme? lightColorScheme, ColorScheme? darkColorScheme) {

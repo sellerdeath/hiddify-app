@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/http_client/subscription_headers.dart';
+import 'package:hiddify/core/theme/ui_style_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class SubscriptionHeaderSettingTiles extends ConsumerWidget {
@@ -10,10 +11,19 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(subscriptionHeadersProvider);
     final notifier = ref.read(subscriptionHeadersProvider.notifier);
+    final uiStyle = ref.watch(uiStyleProvider);
+    final uiStyleNotifier = ref.read(uiStyleProvider.notifier);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ListTile(
+          title: const Text('Стиль интерфейса'),
+          subtitle: Text(uiStyle.label),
+          leading: const Icon(Icons.palette_rounded),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _showUiStyleDialog(context, uiStyle, uiStyleNotifier),
+        ),
         SwitchListTile.adaptive(
           title: const Text('Имитировать клиент Happ'),
           subtitle: Text(
@@ -60,6 +70,44 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
           onTap: () => _showUserAgentDialog(context, config.customUserAgent, notifier),
         ),
       ],
+    );
+  }
+
+  Future<void> _showUiStyleDialog(
+    BuildContext context,
+    AppUiStyle current,
+    UiStyleNotifier notifier,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Стиль интерфейса'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final style in AppUiStyle.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  style == current ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  color: style == current ? Theme.of(ctx).colorScheme.primary : null,
+                ),
+                title: Text(style.label),
+                subtitle: Text(style.subtitle),
+                onTap: () async {
+                  await notifier.setStyle(style);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                },
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/one_ui_theme.dart';
+import 'package:hiddify/core/widget/one_ui_components.dart';
 import 'package:hiddify/features/profile/data/profile_data_providers.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/model/proxy_entity.dart';
@@ -290,6 +291,7 @@ class OneUiPreselectServerCard extends ConsumerWidget {
                 const Gap(8),
                 Icon(Icons.unfold_more_rounded, color: theme.colorScheme.onSurfaceVariant),
               ],
+              ),
             ),
           ),
         ),
@@ -308,11 +310,12 @@ class OneUiPreselectServerCard extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Material(
-            color: OneUiColors.cardColor(Theme.of(ctx).brightness),
-            borderRadius: BorderRadius.circular(OneUiRadii.sheet),
-            clipBehavior: Clip.antiAlias,
-            child: DraggableScrollableSheet(
+          child: OneUiGlassSurface(
+            borderRadius: OneUiRadii.sheet,
+            blurSigma: 30,
+            child: Material(
+              color: Colors.transparent,
+              child: DraggableScrollableSheet(
               initialChildSize: 0.72,
               minChildSize: 0.45,
               maxChildSize: 0.92,

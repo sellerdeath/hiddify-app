@@ -362,6 +362,8 @@ class ProfileParser with InfraLogger {
       final usedNames = <String, int>{};
 
       for (final config in configs) {
+        if (_sanitizeXhttpInConfig(config)) changed = true;
+
         final rawRemarks = config['remarks'];
         if (rawRemarks is! String) continue;
         final baseName = rawRemarks.trim();
@@ -425,6 +427,64 @@ class ProfileParser with InfraLogger {
     } catch (_) {
       return text;
     }
+  }
+
+  /// Fixes Xray XHTTP configs where `sessionPlacement` is explicitly `"path"` (default)
+  /// without matching `seqPlacement: "path"`, which causes hiddify-core/sing-box to reject
+  /// the outbound with `SeqPlacement must be path when SessionPlacement is path` (XTLS/Xray-core#5631).
+  static bool _sanitizeXhttpInConfig(Map<String, dynamic> config) {
+    final outbounds = config['outbounds'];
+    if (outbounds is! List) return false;
+    var changed = false;
+    for (final outbound in outbounds) {
+      if (outbound is! Map<String, dynamic>) continue;
+      final stream = outbound['streamSettings'];
+      if (stream is Map<String, dynamic>) {
+        if (_sanitizeXhttpContainer(stream['xhttpSettings'])) changed = true;
+        if (_sanitizeXhttpContainer(stream['splithttpSettings'])) changed = true;
+      }
+      final transport = outbound['transport'];
+      if (transport is Map<String, dynamic>) {
+        if (_sanitizeXhttpContainer(transport)) changed = true;
+      }
+    }
+    return changed;
+  }
+
+  static bool _sanitizeXhttpContainer(dynamic raw) {
+    if (raw is! Map<String, dynamic>) return false;
+    var changed = false;
+
+    for (final key in ['sessionPlacement', 'sessionIDPlacement', 'seqPlacement']) {
+      final v = raw[key];
+      if (v is String && v.trim().isEmpty) {
+        raw.remove(key);
+        changed = true;
+      }
+    }
+
+    final sessionPlacement = (raw['sessionPlacement'] ?? raw['sessionIDPlacement'])?.toString().trim().toLowerCase();
+    final seqPlacement = raw['seqPlacement']?.toString().trim().toLowerCase();
+
+    if (sessionPlacement == 'path' && (seqPlacement == null || seqPlacement.isEmpty || seqPlacement == 'path')) {
+      raw.remove('sessionPlacement');
+      raw.remove('sessionIDPlacement');
+      if (seqPlacement == 'path') raw.remove('seqPlacement');
+      changed = true;
+    } else if (sessionPlacement == 'path' && seqPlacement != null && seqPlacement != 'path') {
+      raw['seqPlacement'] = 'path';
+      changed = true;
+    }
+
+    if (raw['extra'] is Map<String, dynamic>) {
+      if (_sanitizeXhttpContainer(raw['extra'])) changed = true;
+      final dl = (raw['extra'] as Map<String, dynamic>)['downloadSettings'];
+      if (dl is Map<String, dynamic>) {
+        if (_sanitizeXhttpContainer(dl['xhttpSettings'])) changed = true;
+        if (_sanitizeXhttpContainer(dl['splithttpSettings'])) changed = true;
+      }
+    }
+    return changed;
   }
 
   /// Expands the links in the temp file and writes the file once, only if the text changed.
