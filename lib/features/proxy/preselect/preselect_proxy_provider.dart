@@ -291,7 +291,6 @@ class OneUiPreselectServerCard extends ConsumerWidget {
                 const Gap(8),
                 Icon(Icons.unfold_more_rounded, color: theme.colorScheme.onSurfaceVariant),
               ],
-              ),
             ),
           ),
         ),
@@ -316,15 +315,16 @@ class OneUiPreselectServerCard extends ConsumerWidget {
             child: Material(
               color: Colors.transparent,
               child: DraggableScrollableSheet(
-              initialChildSize: 0.72,
-              minChildSize: 0.45,
-              maxChildSize: 0.92,
-              expand: false,
-              builder: (_, scrollController) => Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _PreselectServerListBody(
-                  scrollController: scrollController,
-                  onPicked: () => Navigator.of(ctx).pop(),
+                initialChildSize: 0.72,
+                minChildSize: 0.45,
+                maxChildSize: 0.92,
+                expand: false,
+                builder: (_, scrollController) => Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _PreselectServerListBody(
+                    scrollController: scrollController,
+                    onPicked: () => Navigator.of(ctx).pop(),
+                  ),
                 ),
               ),
             ),
