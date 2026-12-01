@@ -41,7 +41,19 @@ class AppUpdateRepositoryImpl with ExceptionHandler, InfraLogger implements AppU
           if (GithubReleaseParser.parse((json as Map).cast<String, dynamic>()) case final parsed?)
             if (includePreReleases || !parsed.preRelease) parsed,
       ];
-      if (releases.isEmpty) return left(const AppUpdateFailure.unexpected());
+      if (releases.isEmpty) {
+        return right(
+          RemoteVersionEntity(
+            version: '0.0.0',
+            buildNumber: '0',
+            releaseTag: '',
+            preRelease: false,
+            url: Constants.githubLatestReleaseUrl,
+            publishedAt: DateTime.fromMillisecondsSinceEpoch(0),
+            flavor: Environment.prod,
+          ),
+        );
+      }
       // the newest by version, not by the order GitHub lists them in
       final latest = releases.reduce((a, b) => _version(b) > _version(a) ? b : a);
       return right(latest);

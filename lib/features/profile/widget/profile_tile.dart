@@ -11,6 +11,7 @@ import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/core/widget/adaptive_icon.dart';
 import 'package:hiddify/core/widget/adaptive_menu.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
@@ -80,26 +81,28 @@ class ProfileTile extends HookConsumerWidget {
 
     final card = Card(
       margin: EdgeInsets.zero,
+      color: OneUiColors.cardColor(theme.brightness),
       shape: RoundedRectangleBorder(
-        side: profile.active ? BorderSide(color: theme.colorScheme.outline) : BorderSide.none,
-        borderRadius: showLinks ? ProfileTileConst.topOnlyBorderRadius : ProfileTileConst.cardBorderRadius,
+        borderRadius: showLinks
+            ? const BorderRadius.vertical(top: Radius.circular(OneUiRadii.card))
+            : BorderRadius.circular(OneUiRadii.card),
       ),
-      elevation: profile.active ? 0 : 1,
+      elevation: 0,
       child: IntrinsicHeight(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: 54),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (showActionButton) ...[
                 SizedBox(
-                  width: 48,
+                  width: 50,
                   child: Semantics(
                     sortKey: const OrdinalSortKey(1),
                     child: ProfileActionButton(profile, !isMain, squareBottom: showLinks),
                   ),
                 ),
-                if (profile.active) VerticalDivider(width: 1, color: theme.colorScheme.outline) else const Gap(1),
+                VerticalDivider(width: 1, color: OneUiColors.dividerColor(theme.brightness)),
               ],
               Expanded(child: _body(context, t, theme, subInfo, showActionButton, handleTap, showLinks)),
             ],

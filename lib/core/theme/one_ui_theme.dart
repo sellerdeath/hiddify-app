@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 abstract final class OneUiRadii {
   static const double card = 24;
@@ -57,6 +58,7 @@ ThemeData applyOneUiTheme(
     scaffoldBackgroundColor: canvas,
     canvasColor: canvas,
     appBarTheme: AppBarTheme(
+      systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
