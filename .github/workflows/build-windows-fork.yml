@@ -1,0 +1,76 @@
+name: Build Windows (Fork)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Build channel (prod or dev)
+        type: choice
+        default: prod
+        options:
+          - prod
+          - dev
+      target:
+        description: Package type to build
+        type: choice
+        default: both
+        options:
+          - both
+          - portable-zip
+          - setup-exe
+
+env:
+  CHANNEL: ${{ inputs.channel || 'prod' }}
+  SENTRY_DSN: ''
+  IS_GITHUB_ACTIONS: 1
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Flutter and prepare Windows core
+        uses: ./.github/actions/setup-flutter
+        with:
+          platform: windows
+          generated-code: false
+
+      - name: Static analysis (flutter analyze)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build Windows Portable ZIP
+        if: inputs.target == 'both' || inputs.target == 'portable-zip'
+        run: make windows-zip-release
+
+      - name: Build Windows Setup EXE
+        if: inputs.target == 'both' || inputs.target == 'setup-exe'
+        run: make windows-exe-release
+
+      - name: Collect packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $map = @{
+            zip = 'Hiddify-Windows-Portable-x64.zip'
+            exe = 'Hiddify-Windows-Setup-x64.exe'
+          }
+          foreach ($ext in $map.Keys) {
+            $files = Get-ChildItem -Path dist -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ieq ".$ext" }
+            foreach ($file in $files) {
+              Copy-Item -Path $file.FullName -Destination (Join-Path out $map[$ext]) -Force
+            }
+          }
+          Get-ChildItem -Path out
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: hiddify-happ-windows-x64
+          path: out/*
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error

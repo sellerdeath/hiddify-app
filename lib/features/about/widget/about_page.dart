@@ -110,7 +110,7 @@ class AboutPage extends HookConsumerWidget {
                             Text("${t.common.version} ${appInfo.presentVersion}"),
                             const Gap(4),
                             Text(
-                              "Fork by sellerdeath (Happ + HWID)",
+                              "Fork v${Constants.forkVersion} · sellerdeath (Happ + HWID)",
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.primary,
                                 fontWeight: FontWeight.w600,
