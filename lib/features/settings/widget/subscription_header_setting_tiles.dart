@@ -16,7 +16,7 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
         SwitchListTile.adaptive(
           title: const Text('Имитировать клиент Happ'),
           subtitle: Text(
-            'HWID: ${config.hwid} · ${SubscriptionHeaderDefaults.deviceOs} (${SubscriptionHeaderDefaults.deviceModel})',
+            'HWID: ${config.hwid} · ${SubscriptionHeaderDefaults.deviceOs} ${config.deviceVerOs} (${SubscriptionHeaderDefaults.deviceModel})',
           ),
           secondary: const Icon(Icons.phonelink_setup_rounded),
           value: config.emulateHapp,

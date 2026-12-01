@@ -341,13 +341,100 @@ class ProfileParser with InfraLogger {
     return path.isNotEmpty && path != '/';
   }
 
+  static const _systemOutboundProtocols = {'freedom', 'blackhole', 'dns', 'loopback', 'direct', 'block'};
+
+  /// Maps top-level `remarks` in Happ/Xray JSON subscriptions onto the primary proxy outbound `tag`
+  /// so hiddify-core displays real server names instead of generic tags like `proxy`.
+  static String _normalizeXrayJsonRemarks(String text) {
+    final trimmed = text.trim();
+    if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return text;
+
+    try {
+      final decoded = jsonDecode(trimmed);
+      final configs = switch (decoded) {
+        final List<dynamic> list => list.whereType<Map<String, dynamic>>().toList(),
+        final Map<String, dynamic> map => [map],
+        _ => <Map<String, dynamic>>[],
+      };
+      if (configs.isEmpty) return text;
+
+      var changed = false;
+      final usedNames = <String, int>{};
+
+      for (final config in configs) {
+        final rawRemarks = config['remarks'];
+        if (rawRemarks is! String) continue;
+        final baseName = rawRemarks.trim();
+        if (baseName.isEmpty) continue;
+
+        final outbounds = config['outbounds'];
+        if (outbounds is! List || outbounds.isEmpty) continue;
+
+        Map<String, dynamic>? targetOutbound;
+        for (final item in outbounds) {
+          if (item is! Map<String, dynamic>) continue;
+          final tag = item['tag']?.toString().trim().toLowerCase();
+          if (tag == 'proxy') {
+            targetOutbound = item;
+            break;
+          }
+        }
+        targetOutbound ??= outbounds
+            .whereType<Map<String, dynamic>>()
+            .where((o) => !_systemOutboundProtocols.contains(o['protocol']?.toString().toLowerCase() ?? ''))
+            .firstOrNull;
+
+        if (targetOutbound == null) continue;
+
+        final oldTag = targetOutbound['tag']?.toString();
+        final count = (usedNames[baseName] ?? 0) + 1;
+        usedNames[baseName] = count;
+        final newTag = count == 1 ? baseName : '$baseName ($count)';
+
+        if (oldTag == newTag) continue;
+        targetOutbound['tag'] = newTag;
+        changed = true;
+
+        if (oldTag != null && oldTag.isNotEmpty) {
+          final routing = config['routing'];
+          if (routing is Map<String, dynamic>) {
+            final rules = routing['rules'];
+            if (rules is List) {
+              for (final rule in rules) {
+                if (rule is Map<String, dynamic> && rule['outboundTag'] == oldTag) {
+                  rule['outboundTag'] = newTag;
+                }
+              }
+            }
+            final balancers = routing['balancers'];
+            if (balancers is List) {
+              for (final balancer in balancers) {
+                if (balancer is Map<String, dynamic> && balancer['selector'] is List) {
+                  final selector = balancer['selector'] as List;
+                  for (var i = 0; i < selector.length; i++) {
+                    if (selector[i] == oldTag) selector[i] = newTag;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return changed ? jsonEncode(decoded) : text;
+    } catch (_) {
+      return text;
+    }
+  }
+
   /// Expands the links in the temp file and writes the file once, only if the text changed.
   TaskEither<ProfileFailure, Unit> _expandLinksInFile(String tempFilePath, CancelToken? cancelToken) =>
       TaskEither.tryCatch(() async {
         final file = File(tempFilePath);
         final text = safeDecodeBase64((await file.readAsString()).trim());
         final expanded = await expandLinks(text, cancelToken ?? CancelToken());
-        if (expanded != text) await file.writeAsString(expanded);
+        final normalized = _normalizeXrayJsonRemarks(expanded);
+        if (normalized != text) await file.writeAsString(normalized);
         return unit;
       }, (err, st) => err is ProfileFailure ? err : ProfileFailure.unexpected(err, st));
 

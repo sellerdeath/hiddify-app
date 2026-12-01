@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,7 +10,7 @@ import 'package:uuid/uuid.dart';
 class SubscriptionHeaderDefaults {
   static const String happUserAgent = 'Happ/3.0.0/android';
   static const String deviceOs = 'Android';
-  static const String deviceVerOs = '14';
+  static const String fallbackDeviceVerOs = '14';
   static const String deviceModel = 'Samsung Galaxy';
 
   static const String keyEmulateHapp = 'fork_sub_emulate_happ';
@@ -19,11 +23,13 @@ class SubscriptionHeaderConfig {
     required this.emulateHapp,
     required this.customUserAgent,
     required this.hwid,
+    this.deviceVerOs = SubscriptionHeaderDefaults.fallbackDeviceVerOs,
   });
 
   final bool emulateHapp;
   final String customUserAgent;
   final String hwid;
+  final String deviceVerOs;
 
   String get effectiveUserAgent =>
       customUserAgent.trim().isNotEmpty ? customUserAgent.trim() : SubscriptionHeaderDefaults.happUserAgent;
@@ -40,7 +46,7 @@ class SubscriptionHeaderConfig {
       'User-Agent': effectiveUserAgent,
       'x-hwid': hwid,
       'x-device-os': SubscriptionHeaderDefaults.deviceOs,
-      'x-ver-os': SubscriptionHeaderDefaults.deviceVerOs,
+      'x-ver-os': deviceVerOs,
       'x-device-model': SubscriptionHeaderDefaults.deviceModel,
     };
   }
@@ -54,7 +60,11 @@ class SubscriptionHeadersNotifier extends StateNotifier<SubscriptionHeaderConfig
           customUserAgent: _prefs.getString(SubscriptionHeaderDefaults.keyCustomUserAgent) ?? '',
           hwid: _loadOrCreateHwid(_prefs),
         ),
-      );
+      ) {
+    _loadRealOsVersion();
+  }
+
+  static const _platformChannel = MethodChannel('com.hiddify.app/platform');
 
   final SharedPreferences _prefs;
 
@@ -68,12 +78,30 @@ class SubscriptionHeadersNotifier extends StateNotifier<SubscriptionHeaderConfig
     return generated;
   }
 
+  Future<void> _loadRealOsVersion() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      final version = await _platformChannel.invokeMethod<String>('os_version');
+      if (version != null && version.trim().isNotEmpty && mounted) {
+        state = SubscriptionHeaderConfig(
+          emulateHapp: state.emulateHapp,
+          customUserAgent: state.customUserAgent,
+          hwid: state.hwid,
+          deviceVerOs: version.trim(),
+        );
+      }
+    } catch (_) {
+      // Keep fallback version if platform channel is unavailable.
+    }
+  }
+
   Future<void> setEmulateHapp(bool value) async {
     await _prefs.setBool(SubscriptionHeaderDefaults.keyEmulateHapp, value);
     state = SubscriptionHeaderConfig(
       emulateHapp: value,
       customUserAgent: state.customUserAgent,
       hwid: state.hwid,
+      deviceVerOs: state.deviceVerOs,
     );
   }
 
@@ -84,6 +112,7 @@ class SubscriptionHeadersNotifier extends StateNotifier<SubscriptionHeaderConfig
       emulateHapp: state.emulateHapp,
       customUserAgent: trimmed,
       hwid: state.hwid,
+      deviceVerOs: state.deviceVerOs,
     );
   }
 }
