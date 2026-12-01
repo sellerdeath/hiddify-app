@@ -23,41 +23,35 @@ extension AppUiStyleBuildContext on BuildContext {
 }
 
 abstract final class OneUiRadii {
-  static const double card = 26;
-  static const double dialog = 30;
-  static const double sheet = 30;
+  static const double card = 24;
+  static const double dialog = 26;
+  static const double sheet = 28;
   static const double pill = 34;
-  static const double tile = 20;
+  static const double tile = 18;
 }
 
 abstract final class OneUiColors {
-  // Apple Liquid Glass fixed Light & OLED Dark palettes (no Material You dynamic color)
+  // Apple iOS / macOS fixed Light & OLED Dark palettes (no Material You dynamic color)
   static const Color lightAccent = Color(0xFF007AFF);
   static const Color darkAccent = Color(0xFF0A84FF);
   static const Color lightGreen = Color(0xFF34C759);
   static const Color darkGreen = Color(0xFF30D158);
 
-  // One UI surfaces — Dark mode is pure OLED black (#000000)
-  static const Color oneUiLightCanvas = Color(0xFFF2F2F7);
-  static const Color oneUiLightCard = Colors.white;
-  static const Color oneUiDarkCanvas = Colors.black;
-  static const Color oneUiDarkCard = Color(0xFF16161A);
-  static const Color darkCardHigh = Color(0xFF222228);
-
-  // Liquid Glass translucent surfaces — Dark mode is pure OLED black (#000000) base
-  static const Color glassLightCanvas = Color(0xFFF0F4FA);
-  static const Color glassLightCard = Color(0xB8FFFFFF);
-  static const Color glassDarkCanvas = Colors.black;
-  static const Color glassDarkCard = Color(0x1EFFFFFF);
+  // Solid iOS / One UI grouped backgrounds — pure white/gray in Light, pure OLED #000000 in Dark
+  static const Color lightCanvas = Color(0xFFF2F2F7);
+  static const Color lightCard = Colors.white;
+  static const Color darkCanvas = Colors.black;
+  static const Color darkCard = Color(0xFF1C1C1E);
+  static const Color darkCardHigh = Color(0xFF2C2C2E);
 
   static final ColorScheme liquidLightScheme = ColorScheme.fromSeed(
     seedColor: lightAccent,
     primary: lightAccent,
     onPrimary: Colors.white,
     secondary: const Color(0xFF5856D6),
-    surface: glassLightCanvas,
-    onSurface: const Color(0xFF0B1220),
-    onSurfaceVariant: const Color(0xFF526072),
+    surface: lightCanvas,
+    onSurface: const Color(0xFF000000),
+    onSurfaceVariant: const Color(0xFF6C6C70),
     error: const Color(0xFFFF3B30),
   );
 
@@ -67,35 +61,27 @@ abstract final class OneUiColors {
     primary: darkAccent,
     onPrimary: Colors.white,
     secondary: const Color(0xFF5E5CE6),
-    surface: Colors.black,
-    onSurface: const Color(0xFFF5F8FF),
-    onSurfaceVariant: const Color(0xFF98A4B8),
+    surface: darkCanvas,
+    onSurface: const Color(0xFFFFFFFF),
+    onSurfaceVariant: const Color(0xFF8E8E93),
     error: const Color(0xFFFF453A),
   );
 
-  static Color canvasColor(Brightness brightness, {bool trueBlack = false, bool isGlass = false}) {
-    if (brightness == Brightness.dark) {
-      return Colors.black;
-    }
-    return isGlass ? glassLightCanvas : oneUiLightCanvas;
-  }
+  static Color canvasColor(Brightness brightness, {bool trueBlack = false, bool isGlass = false}) =>
+      brightness == Brightness.dark ? darkCanvas : lightCanvas;
 
-  static Color cardColor(Brightness brightness, {bool isGlass = false}) {
-    if (brightness == Brightness.dark) {
-      return isGlass ? glassDarkCard : oneUiDarkCard;
-    }
-    return isGlass ? glassLightCard : oneUiLightCard;
-  }
+  static Color cardColor(Brightness brightness, {bool isGlass = false}) =>
+      brightness == Brightness.dark ? darkCard : lightCard;
 
   static Color glassBorderColor(Brightness brightness) =>
       brightness == Brightness.dark
-          ? Colors.white.withValues(alpha: 0.22)
-          : Colors.white.withValues(alpha: 0.90);
+          ? Colors.white.withValues(alpha: 0.16)
+          : Colors.black.withValues(alpha: 0.08);
 
   static Color dividerColor(Brightness brightness) =>
       brightness == Brightness.dark
-          ? Colors.white.withValues(alpha: 0.09)
-          : const Color(0xFF0B1220).withValues(alpha: 0.07);
+          ? Colors.white.withValues(alpha: 0.10)
+          : Colors.black.withValues(alpha: 0.07);
 }
 
 ThemeData applyOneUiTheme(
@@ -108,32 +94,29 @@ ThemeData applyOneUiTheme(
   final brightness = isDark ? Brightness.dark : Brightness.light;
   final canvas = OneUiColors.canvasColor(brightness, trueBlack: trueBlack, isGlass: isGlass);
   final card = OneUiColors.cardColor(brightness, isGlass: isGlass);
-  final dialogBg = isGlass
-      ? (isDark ? const Color(0xE0111622) : const Color(0xEBFFFFFF))
-      : card;
-  final glassBorder = OneUiColors.glassBorderColor(brightness);
+  final menuBg = isDark ? const Color(0xFF222226) : Colors.white;
+  final border = OneUiColors.glassBorderColor(brightness);
   final divider = OneUiColors.dividerColor(brightness);
   final switchActive = isGlass
       ? (isDark ? OneUiColors.darkGreen : OneUiColors.lightGreen)
       : base.colorScheme.primary;
+  final cardRadius = isGlass ? 20.0 : OneUiRadii.card;
 
   final scheme = base.colorScheme.copyWith(
     surface: canvas,
     surfaceContainerLowest: isDark ? Colors.black : Colors.white,
     surfaceContainerLow: card,
     surfaceContainer: card,
-    surfaceContainerHigh: isDark
-        ? (isGlass ? const Color(0x2EFFFFFF) : OneUiColors.darkCardHigh)
-        : (isGlass ? const Color(0xD8E6EFFC) : const Color(0xFFEAEAF0)),
+    surfaceContainerHigh: isDark ? OneUiColors.darkCardHigh : const Color(0xFFE5E5EA),
   );
 
   return base.copyWith(
     colorScheme: scheme,
-    scaffoldBackgroundColor: isGlass ? Colors.transparent : canvas,
+    scaffoldBackgroundColor: canvas,
     canvasColor: canvas,
     appBarTheme: AppBarTheme(
       systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      backgroundColor: Colors.transparent,
+      backgroundColor: canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -151,17 +134,16 @@ ThemeData applyOneUiTheme(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OneUiRadii.card),
-        side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
+        borderRadius: BorderRadius.circular(cardRadius),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: dialogBg,
+      backgroundColor: menuBg,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(OneUiRadii.dialog),
-        side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
+        side: BorderSide(color: border),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -170,11 +152,32 @@ ThemeData applyOneUiTheme(
       elevation: 0,
       showDragHandle: false,
     ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(menuBg),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(12),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: border),
+          ),
+        ),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: menuBg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 12,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: border),
+      ),
+    ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: isGlass
-          ? (isDark ? Colors.white.withValues(alpha: 0.11) : Colors.white.withValues(alpha: 0.72))
-          : (isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7)),
-      side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
+      backgroundColor: isDark ? OneUiColors.darkCardHigh : const Color(0xFFE5E5EA),
+      side: BorderSide.none,
       shape: const StadiumBorder(),
     ),
     dividerTheme: DividerThemeData(
@@ -201,8 +204,8 @@ ThemeData applyOneUiTheme(
           return switchActive;
         }
         return isDark
-            ? Colors.white.withValues(alpha: 0.20)
-            : const Color(0xFF787880).withValues(alpha: 0.22);
+            ? Colors.white.withValues(alpha: 0.22)
+            : const Color(0xFF787880).withValues(alpha: 0.24);
       }),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       trackOutlineWidth: const WidgetStatePropertyAll(0),
@@ -219,41 +222,35 @@ ThemeData applyOneUiTheme(
         elevation: 0,
         backgroundColor: card,
         shape: const StadiumBorder(),
-        side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: const StadiumBorder(),
-        side: BorderSide(color: isGlass ? glassBorder : divider),
+        side: BorderSide(color: border),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      elevation: isGlass ? 0 : 2,
-      highlightElevation: isGlass ? 2 : 4,
-      backgroundColor: isGlass
-          ? (isDark ? const Color(0x40FFFFFF) : const Color(0xE8FFFFFF))
-          : null,
+      elevation: 2,
+      highlightElevation: 4,
+      backgroundColor: isGlass ? (isDark ? const Color(0xFF222226) : Colors.white) : null,
       foregroundColor: isGlass ? scheme.primary : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
+        side: isGlass ? BorderSide(color: border) : BorderSide.none,
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        side: WidgetStatePropertyAll(BorderSide(color: isGlass ? glassBorder : divider)),
+        side: WidgetStatePropertyAll(BorderSide(color: divider)),
         shape: const WidgetStatePropertyAll(StadiumBorder()),
         backgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return scheme.primary.withValues(alpha: isDark ? 0.28 : 0.16);
+            return scheme.primary.withValues(alpha: isDark ? 0.28 : 0.14);
           }
-          if (isGlass) {
-            return isDark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.55);
-          }
-          return isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7);
+          return isDark ? OneUiColors.darkCardHigh : const Color(0xFFE5E5EA);
         }),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -261,15 +258,6 @@ ThemeData applyOneUiTheme(
           }
           return scheme.onSurface;
         }),
-      ),
-    ),
-    popupMenuTheme: PopupMenuThemeData(
-      color: dialogBg,
-      surfaceTintColor: Colors.transparent,
-      elevation: isGlass ? 8 : 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: isGlass ? BorderSide(color: glassBorder) : BorderSide.none,
       ),
     ),
   );

@@ -32,7 +32,7 @@ class SideBarStatsOverview extends HookConsumerWidget {
     final showAll = ref.watch(showAllSidebarStatsProvider);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

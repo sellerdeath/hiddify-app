@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/core/widget/spaced_list_widget.dart';
 
 typedef PresentableStat = ({Widget label, Widget data, String? semanticLabel});
@@ -9,7 +10,7 @@ class StatsCard extends StatelessWidget {
     super.key,
     this.title,
     this.titleStyle,
-    this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+    this.padding = const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
     this.labelStyle,
     this.dataStyle,
     required this.stats,
@@ -24,26 +25,39 @@ class StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveTitleStyle = titleStyle ?? Theme.of(context).textTheme.bodySmall;
-    final effectiveLabelStyle =
-        labelStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w300);
-    final effectiveDataStyle =
-        dataStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w300);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final effectiveTitleStyle = titleStyle ??
+        theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        );
+    final effectiveLabelStyle = labelStyle ??
+        theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+        );
+    final effectiveDataStyle = dataStyle ??
+        theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurface,
+          fontWeight: FontWeight.w600,
+        );
 
-    return Card(
-      margin: EdgeInsets.zero,
-      shadowColor: Colors.transparent,
+    return Material(
+      color: isDark ? OneUiColors.darkCardHigh : const Color(0xFFF2F2F7),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (title != null) ...[Text(title!, style: effectiveTitleStyle), const Gap(4)],
+            if (title != null) ...[Text(title!, style: effectiveTitleStyle), const Gap(8)],
             ...stats
                 .map((stat) {
                   Widget label = IconTheme.merge(
-                    data: const IconThemeData(size: 14),
+                    data: IconThemeData(size: 15, color: theme.colorScheme.onSurfaceVariant),
                     child: DefaultTextStyle(
                       style: effectiveLabelStyle!,
                       overflow: TextOverflow.ellipsis,
@@ -57,13 +71,19 @@ class StatsCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       label,
-                      const Gap(2),
-                      DefaultTextStyle(style: effectiveDataStyle!, overflow: TextOverflow.ellipsis, child: stat.data),
+                      const Gap(8),
+                      Flexible(
+                        child: DefaultTextStyle(
+                          style: effectiveDataStyle!,
+                          overflow: TextOverflow.ellipsis,
+                          child: stat.data,
+                        ),
+                      ),
                     ],
                   );
                 })
                 .toList()
-                .spaceBy(height: 2),
+                .spaceBy(height: 6),
           ],
         ),
       ),

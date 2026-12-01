@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
+import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/routing_config_notifier.dart';
 import 'package:hiddify/core/theme/one_ui_theme.dart';
@@ -113,6 +114,7 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                         actions: actions,
                         selectedIndex: selectedIndex,
                         onSelected: (index) => _onTap(context, index),
+                        onQuickAdd: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
                       ),
                     )
                   : null,
@@ -290,11 +292,13 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
     required this.actions,
     required this.selectedIndex,
     required this.onSelected,
+    required this.onQuickAdd,
   });
 
   final List<ShellRouteAction> actions;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final VoidCallback onQuickAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -308,15 +312,19 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Center(
           heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: OneUiGlassSurface(
-              blurSigma: 30,
-              padding: const EdgeInsets.all(6),
-              child: Row(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: OneUiGlassSurface(
+                    blurSigma: 14,
+                    padding: const EdgeInsets.all(5),
+                    child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var i = 0; i < actions.length; i++)
@@ -370,7 +378,33 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
                     ),
                 ],
               ),
-            ),
+                  ),
+                ),
+              ),
+              if (isGlass) ...[
+                const Gap(10),
+                OneUiGlassSurface(
+                  borderRadius: 28,
+                  blurSigma: 14,
+                  child: SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onQuickAdd,
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: 26,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

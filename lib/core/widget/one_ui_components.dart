@@ -2,15 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/core/theme/one_ui_theme.dart';
+import 'package:hiddify/core/widget/liquid_glass_shader.dart';
 
 /// Bottom padding clearance so scrollable content clears the floating capsule nav bar.
 const double kOneUiFloatingNavClearance = 96;
 
-/// Ambient Liquid Glass backdrop:
-/// - In Dark mode: pure OLED #000000 base with soft deep-space specular light orbs
-///   so BackdropFilter glass panels visibly refract depth and light.
-/// - In Light mode: crisp pearl canvas with subtle pastel sky/indigo refraction blooms.
-/// - In One UI mode: clean solid OLED black / light gray canvas.
+/// Solid iOS / OLED backdrop: pure #F2F2F7 in Light mode, pure #000000 in Dark mode (no gradient blobs).
 class LiquidGlassBackdrop extends StatelessWidget {
   const LiquidGlassBackdrop({super.key, required this.child});
 
@@ -18,94 +15,19 @@ class LiquidGlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    if (!context.isLiquidGlass) {
-      return ColoredBox(color: theme.canvasColor, child: child);
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: isDark ? Colors.black : OneUiColors.glassLightCanvas),
-        IgnorePointer(
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: _LiquidCausticsPainter(isDark: isDark),
-            ),
-          ),
-        ),
-        child,
-      ],
+    return ColoredBox(
+      color: OneUiColors.canvasColor(Theme.of(context).brightness),
+      child: child,
     );
   }
 }
 
-class _LiquidCausticsPainter extends CustomPainter {
-  const _LiquidCausticsPainter({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    void drawOrb(Offset center, double radius, Color color) {
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
-          stops: const [0.0, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-      canvas.drawCircle(center, radius, paint);
-    }
-
-    final shortest = size.shortestSide;
-    if (isDark) {
-      // Pure OLED black stays true #000000 across most of the frame while subtle specular
-      // blooms give Liquid Glass panels real light to refract through BackdropFilter.
-      drawOrb(
-        Offset(size.width * 0.14, size.height * 0.16),
-        shortest * 0.58,
-        const Color(0xFF0A84FF).withValues(alpha: 0.24),
-      );
-      drawOrb(
-        Offset(size.width * 0.86, size.height * 0.24),
-        shortest * 0.52,
-        const Color(0xFF5E5CE6).withValues(alpha: 0.18),
-      );
-      drawOrb(
-        Offset(size.width * 0.30, size.height * 0.88),
-        shortest * 0.48,
-        const Color(0xFF30D5C8).withValues(alpha: 0.14),
-      );
-    } else {
-      drawOrb(
-        Offset(size.width * 0.12, size.height * 0.14),
-        shortest * 0.62,
-        const Color(0xFF007AFF).withValues(alpha: 0.16),
-      );
-      drawOrb(
-        Offset(size.width * 0.88, size.height * 0.22),
-        shortest * 0.56,
-        const Color(0xFF5856D6).withValues(alpha: 0.12),
-      );
-      drawOrb(
-        Offset(size.width * 0.50, size.height * 0.90),
-        shortest * 0.55,
-        const Color(0xFF32ADE6).withValues(alpha: 0.13),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _LiquidCausticsPainter oldDelegate) => oldDelegate.isDark != isDark;
-}
-
-/// Paints Apple Liquid Glass directional specular rim lighting (bright top-left light edge,
-/// soft bottom-right refraction rim) around a rounded rectangle.
+/// Paints subtle Apple Liquid Glass directional rim lighting on floating glass chrome.
 class _LiquidGlassRimPainter extends CustomPainter {
   const _LiquidGlassRimPainter({
     required this.borderRadius,
     required this.isDark,
-    this.strokeWidth = 1.2,
+    this.strokeWidth = 1.1,
   });
 
   final double borderRadius;
@@ -124,18 +46,16 @@ class _LiquidGlassRimPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: isDark
             ? [
-                Colors.white.withValues(alpha: 0.42),
+                Colors.white.withValues(alpha: 0.38),
                 Colors.white.withValues(alpha: 0.08),
-                const Color(0xFF64D2FF).withValues(alpha: 0.14),
-                Colors.white.withValues(alpha: 0.26),
+                Colors.white.withValues(alpha: 0.22),
               ]
             : [
                 Colors.white.withValues(alpha: 0.96),
-                Colors.white.withValues(alpha: 0.38),
-                const Color(0xFF007AFF).withValues(alpha: 0.10),
-                Colors.white.withValues(alpha: 0.85),
+                Colors.black.withValues(alpha: 0.08),
+                Colors.white.withValues(alpha: 0.88),
               ],
-        stops: const [0.0, 0.35, 0.72, 1.0],
+        stops: const [0.0, 0.5, 1.0],
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
   }
@@ -147,18 +67,16 @@ class _LiquidGlassRimPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// True Apple Liquid Glass surface:
-/// - Real BackdropFilter Gaussian blur (28 sigma)
-/// - High-translucency glass tint + top specular lens sheen
-/// - Directional specular rim lighting via CustomPainter
-/// - Soft ambient shadow for floating depth
-class OneUiGlassSurface extends StatelessWidget {
+/// Crystal-clear Liquid Glass surface:
+/// - On Android/Impeller: runs the custom GLSL fragment shader (edge lensing + RGB dispersion + soft blur).
+/// - On Windows/Skia: falls back to crystal-clear low-opacity BackdropFilter blur (sigma 12) + specular rim.
+class OneUiGlassSurface extends StatefulWidget {
   const OneUiGlassSurface({
     super.key,
     required this.child,
     this.borderRadius = OneUiRadii.pill,
     this.padding,
-    this.blurSigma = 28,
+    this.blurSigma = 12,
   });
 
   final Widget child;
@@ -167,87 +85,73 @@ class OneUiGlassSurface extends StatelessWidget {
   final double blurSigma;
 
   @override
+  State<OneUiGlassSurface> createState() => _OneUiGlassSurfaceState();
+}
+
+class _OneUiGlassSurfaceState extends State<OneUiGlassSurface> {
+  @override
+  void initState() {
+    super.initState();
+    if (LiquidGlassShaderCache.isSupported && LiquidGlassShaderCache.program == null) {
+      LiquidGlassShaderCache.ensureLoaded().then((program) {
+        if (mounted && program != null) setState(() {});
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isGlass = context.isLiquidGlass;
 
-    if (!isGlass) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1A1A20).withValues(alpha: 0.88)
-                    : Colors.white.withValues(alpha: 0.90),
-                borderRadius: BorderRadius.circular(borderRadius),
-                border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06),
-                ),
-              ),
-              child: padding != null ? Padding(padding: padding!, child: child) : child,
-            ),
-          ),
-        ),
-      );
-    }
+    final shaderFilter = isGlass
+        ? LiquidGlassShaderCache.createFilter(radius: widget.borderRadius, isDark: isDark)
+        : null;
+    final usingShader = shaderFilter != null;
+
+    final fillColor = usingShader
+        ? Colors.transparent
+        : isGlass
+        ? (isDark
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.42)
+            : Colors.white.withValues(alpha: 0.38))
+        : (isDark
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.90)
+            : Colors.white.withValues(alpha: 0.92));
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(widget.borderRadius),
         boxShadow: [
           BoxShadow(
-            color: isDark
-                ? Colors.black.withValues(alpha: 0.55)
-                : const Color(0xFF163366).withValues(alpha: 0.11),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
+            color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.10),
+            blurRadius: isGlass ? 22 : 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(widget.borderRadius),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          filter: shaderFilter ?? ImageFilter.blur(sigmaX: widget.blurSigma, sigmaY: widget.blurSigma),
           child: CustomPaint(
-            foregroundPainter: _LiquidGlassRimPainter(
-              borderRadius: borderRadius,
-              isDark: isDark,
-            ),
+            foregroundPainter: isGlass && !usingShader
+                ? _LiquidGlassRimPainter(borderRadius: widget.borderRadius, isDark: isDark)
+                : null,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(borderRadius),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          Colors.white.withValues(alpha: 0.16),
-                          Colors.white.withValues(alpha: 0.06),
-                          Colors.white.withValues(alpha: 0.09),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.78),
-                          Colors.white.withValues(alpha: 0.48),
-                          Colors.white.withValues(alpha: 0.62),
-                        ],
-                  stops: const [0.0, 0.55, 1.0],
-                ),
+                color: fillColor,
+                borderRadius: BorderRadius.circular(widget.borderRadius),
+                border: isGlass
+                    ? null
+                    : Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.06),
+                      ),
               ),
-              child: padding != null ? Padding(padding: padding!, child: child) : child,
+              child: widget.padding != null ? Padding(padding: widget.padding!, child: widget.child) : widget.child,
             ),
           ),
         ),
@@ -256,7 +160,80 @@ class OneUiGlassSurface extends StatelessWidget {
   }
 }
 
-/// Grouped card container: solid One UI card in One UI mode, real BackdropFilter Liquid Glass card in Liquid Glass mode.
+/// Interactive Apple Liquid Glass Switch: when pressed, the thumb expands into a transparent
+/// refracting glass lens revealing the green/gray track underneath (like iOS 26 / macOS Tahoe).
+class LiquidGlassSwitch extends StatefulWidget {
+  const LiquidGlassSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  State<LiquidGlassSwitch> createState() => _LiquidGlassSwitchState();
+}
+
+class _LiquidGlassSwitchState extends State<LiquidGlassSwitch> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final activeTrack = isDark ? OneUiColors.darkGreen : OneUiColors.lightGreen;
+    final inactiveTrack = isDark
+        ? Colors.white.withValues(alpha: 0.22)
+        : const Color(0xFF787880).withValues(alpha: 0.24);
+
+    return GestureDetector(
+      onTapDown: widget.onChanged == null ? null : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onChanged == null ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onChanged == null ? null : () => widget.onChanged!(!widget.value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        width: 54,
+        height: 32,
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: widget.value ? activeTrack : inactiveTrack,
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
+          alignment: widget.value ? Alignment.centerRight : Alignment.centerLeft,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            width: _pressed ? 34 : 27,
+            height: 27,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: _pressed ? Colors.white.withValues(alpha: 0.32) : Colors.white,
+              border: _pressed
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.92), width: 1.5)
+                  : null,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: _pressed ? 0.24 : 0.16),
+                  blurRadius: _pressed ? 10 : 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grouped content card on solid iOS/OLED canvas.
 class OneUiSectionCard extends StatelessWidget {
   const OneUiSectionCard({
     super.key,
@@ -279,6 +256,7 @@ class OneUiSectionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isGlass = context.isLiquidGlass;
     final dividerColor = OneUiColors.dividerColor(theme.brightness);
+    final radius = isGlass ? 20.0 : OneUiRadii.card;
 
     final spacedChildren = <Widget>[];
     for (var i = 0; i < children.length; i++) {
@@ -295,34 +273,6 @@ class OneUiSectionCard extends StatelessWidget {
         );
       }
     }
-
-    final Widget cardBody = isGlass
-        ? OneUiGlassSurface(
-            borderRadius: OneUiRadii.card,
-            blurSigma: 24,
-            child: Material(
-              color: Colors.transparent,
-              child: Padding(
-                padding: padding,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: spacedChildren,
-                ),
-              ),
-            ),
-          )
-        : Material(
-            color: OneUiColors.cardColor(theme.brightness),
-            borderRadius: BorderRadius.circular(OneUiRadii.card),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: padding,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: spacedChildren,
-              ),
-            ),
-          );
 
     return Padding(
       padding: margin,
@@ -341,14 +291,25 @@ class OneUiSectionCard extends StatelessWidget {
                 ),
               ),
             ),
-          cardBody,
+          Material(
+            color: OneUiColors.cardColor(theme.brightness),
+            borderRadius: BorderRadius.circular(radius),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: padding,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: spacedChildren,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Collapsible SliverAppBar adapted for both One UI 9 and Liquid Glass modes.
+/// Collapsible SliverAppBar adapted for both One UI 9 and iOS/macOS Liquid Glass modes.
 class OneUiSliverAppBar extends StatelessWidget {
   const OneUiSliverAppBar({
     super.key,
@@ -356,7 +317,7 @@ class OneUiSliverAppBar extends StatelessWidget {
     this.titleWidget,
     this.actions,
     this.leading,
-    this.expandedHeight = 124,
+    this.expandedHeight = 120,
     this.pinned = true,
   });
 
@@ -376,7 +337,7 @@ class OneUiSliverAppBar extends StatelessWidget {
       pinned: pinned,
       stretch: true,
       expandedHeight: expandedHeight,
-      backgroundColor: isGlass ? Colors.transparent : theme.scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       leading: leading,

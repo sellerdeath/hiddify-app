@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/http_client/subscription_headers.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
 import 'package:hiddify/core/theme/ui_style_provider.dart';
+import 'package:hiddify/core/widget/one_ui_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class SubscriptionHeaderSettingTiles extends ConsumerWidget {
@@ -24,14 +26,16 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => _showUiStyleDialog(context, uiStyle, uiStyleNotifier),
         ),
-        SwitchListTile.adaptive(
+        ListTile(
           title: const Text('Имитировать клиент Happ'),
           subtitle: Text(
             '${SubscriptionHeaderDefaults.deviceOs} ${config.deviceVerOs} (${SubscriptionHeaderDefaults.deviceModel})',
           ),
-          secondary: const Icon(Icons.phonelink_setup_rounded),
-          value: config.emulateHapp,
-          onChanged: notifier.setEmulateHapp,
+          leading: const Icon(Icons.phonelink_setup_rounded),
+          trailing: context.isLiquidGlass
+              ? LiquidGlassSwitch(value: config.emulateHapp, onChanged: notifier.setEmulateHapp)
+              : Switch.adaptive(value: config.emulateHapp, onChanged: notifier.setEmulateHapp),
+          onTap: () => notifier.setEmulateHapp(!config.emulateHapp),
         ),
         ListTile(
           title: const Text('HWID устройства'),
