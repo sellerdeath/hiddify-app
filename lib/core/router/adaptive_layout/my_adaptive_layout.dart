@@ -7,6 +7,8 @@ import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/routing_config_notifier.dart';
+import 'package:hiddify/core/theme/one_ui_theme.dart';
+import 'package:hiddify/core/widget/one_ui_components.dart';
 import 'package:hiddify/features/stats/widget/side_bar_stats_overview.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -17,6 +19,7 @@ class MyAdaptiveLayout extends HookConsumerWidget {
     required this.isMobileBreakpoint,
     required this.showProfilesAction,
   });
+
   // managed by go router(Shell Route)
   final StatefulNavigationShell navigationShell;
   final bool isMobileBreakpoint;
@@ -25,6 +28,10 @@ class MyAdaptiveLayout extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
+    final theme = Theme.of(context);
+    final actions = _actions(t, showProfilesAction, isMobileBreakpoint);
+    final isDesktop = Breakpoint(context).isDesktop();
+
     // focus switch management
     final primaryFocusHash = useState<int?>(null);
     final navScopeNode = useFocusScopeNode();
@@ -53,38 +60,18 @@ class MyAdaptiveLayout extends HookConsumerWidget {
         HardwareKeyboard.instance.removeHandler(handler);
       };
     }, [isMobileBreakpoint, showProfilesAction, navigationShell.currentIndex]);
-    // Owns the system back press for the whole shell.
-    //
-    // It has to sit here, on the visible shell, and nowhere else. A PopScope
-    // inside a branch stays mounted after the user leaves that branch, and go
-    // router then lets it answer presses meant for another branch, which locks
-    // the back button for good (flutter/flutter#193098).
-    //
-    // canPop is always false so the platform always routes the press to us.
-    // Otherwise Android closes the app without calling into Flutter at all, and
-    // no callback of ours ever runs. A press that a branch can handle is popped
-    // by go router before it reaches here, so this only sees presses at the
-    // root of a branch.
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final homeIndex = getIndexOfBranch(isMobileBreakpoint, showProfilesAction, 'home');
         if (navigationShell.currentIndex != homeIndex) {
-          // on another branch: go home instead of closing the app
           navigationShell.goBranch(homeIndex);
         } else {
-          // already home: this is the way out of the app
           SystemNavigator.pop();
         }
       },
-      // Keeps the claim above alive on the platform side.
-      //
-      // Every branch navigator broadcasts whether it can handle a back press,
-      // and the last broadcast wins. Popping a page inside a branch leaves it
-      // reporting "cannot handle", which reaches Android and makes it close the
-      // app on the next press without ever calling Flutter. The PopScope above
-      // always handles the press, so that report is wrong: replace it.
       child: NotificationListener<NavigationNotification>(
         onNotification: (notification) {
           if (notification.canHandlePop) return false;
@@ -92,45 +79,57 @@ class MyAdaptiveLayout extends HookConsumerWidget {
           return true;
         },
         child: Material(
+          color: theme.scaffoldBackgroundColor,
           child: Scaffold(
+            extendBody: isMobileBreakpoint,
             body: isMobileBreakpoint
                 ? navigationShell
                 : Row(
                     children: [
-                      FocusScope(
-                        node: navScopeNode,
-                        child: NavigationRail(
-                          extended: Breakpoint(context).isDesktop(),
-                          destinations: _navRailDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
-                          selectedIndex: navigationShell.currentIndex,
-                          onDestinationSelected: (index) => _onTap(context, index),
-                          trailing: Breakpoint(context).isDesktop()
-                              ? const Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: SizedBox(width: 220, child: SideBarStatsOverview()),
-                                  ),
-                                )
-                              : null,
+                      SafeArea(
+                        right: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(OneUiRadii.card),
+                            child: ColoredBox(
+                              color: OneUiColors.cardColor(theme.brightness),
+                              child: FocusScope(
+                                node: navScopeNode,
+                                child: NavigationRail(
+                                  extended: isDesktop,
+                                  minWidth: 76,
+                                  groupAlignment: -0.85,
+                                  labelType: isDesktop
+                                      ? NavigationRailLabelType.none
+                                      : NavigationRailLabelType.all,
+                                  destinations: _navRailDests(actions),
+                                  selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
+                                  onDestinationSelected: (index) => _onTap(context, index),
+                                  trailing: isDesktop
+                                      ? const Expanded(
+                                          child: Align(
+                                            alignment: Alignment.bottomCenter,
+                                            child: SizedBox(width: 220, child: SideBarStatsOverview()),
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      // Keeps the rail visible to screen readers (#2097).
-                      //
-                      // Every page route draws a modal barrier, and its
-                      // BlockSemantics drops all the semantics painted before
-                      // it, up to the nearest container. Without this boundary
-                      // that reached the rail, so NVDA saw no sidebar at all
-                      // (flutter/flutter#135656).
                       Expanded(child: Semantics(container: true, child: navigationShell)),
                     ],
                   ),
             bottomNavigationBar: isMobileBreakpoint
                 ? FocusScope(
                     node: navScopeNode,
-                    child: NavigationBar(
-                      selectedIndex: navigationShell.currentIndex <= 1 ? navigationShell.currentIndex : 0,
-                      destinations: _navDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
-                      onDestinationSelected: (index) => _onTap(context, index),
+                    child: _OneUiFloatingPillNavBar(
+                      actions: actions,
+                      selectedIndex: navigationShell.currentIndex.clamp(0, actions.length - 1),
+                      onSelected: (index) => _onTap(context, index),
                     ),
                   )
                 : null,
@@ -140,7 +139,6 @@ class MyAdaptiveLayout extends HookConsumerWidget {
     );
   }
 
-  // shell route action onTap
   void _onTap(BuildContext context, int index) {
     navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
   }
@@ -153,8 +151,93 @@ class MyAdaptiveLayout extends HookConsumerWidget {
     if (!isMobileBreakpoint) ShellRouteAction(Icons.info_rounded, t.pages.about.title),
   ];
 
-  List<NavigationDestination> _navDests(List<ShellRouteAction> actions) =>
-      actions.map((e) => NavigationDestination(icon: Icon(e.icon), label: e.title)).toList();
   List<NavigationRailDestination> _navRailDests(List<ShellRouteAction> actions) =>
       actions.map((e) => NavigationRailDestination(icon: Icon(e.icon), label: Text(e.title))).toList();
+}
+
+class _OneUiFloatingPillNavBar extends StatelessWidget {
+  const _OneUiFloatingPillNavBar({
+    required this.actions,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<ShellRouteAction> actions;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final activeBg = theme.colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.14);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: OneUiGlassSurface(
+              borderRadius: OneUiRadii.pill,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < actions.length; i++)
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: () => onSelected(i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: i == selectedIndex ? activeBg : Colors.transparent,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  actions[i].icon,
+                                  size: 22,
+                                  color: i == selectedIndex
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    actions[i].title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: i == selectedIndex
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant,
+                                      fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
