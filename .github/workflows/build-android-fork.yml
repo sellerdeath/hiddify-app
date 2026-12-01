@@ -10,6 +10,13 @@ on:
         options:
           - prod
           - dev
+      abi:
+        description: Target ABI (arm64 is fastest for modern phones)
+        type: choice
+        default: arm64
+        options:
+          - arm64
+          - all
 
 env:
   CHANNEL: ${{ inputs.channel || 'prod' }}
@@ -49,7 +56,19 @@ jobs:
       - name: Static analysis (flutter analyze)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build Android APK
+      - name: Build Android APK (arm64 only)
+        if: inputs.abi != 'all'
+        run: |
+          TARGET="lib/main_prod.dart"
+          if [ "$CHANNEL" != "prod" ]; then TARGET="lib/main.dart"; fi
+          flutter build apk --release \
+            --target "$TARGET" \
+            --target-platform android-arm64 \
+            --split-per-abi \
+            --dart-define=sentry_dsn=
+
+      - name: Build Android APK (all ABIs)
+        if: inputs.abi == 'all'
         run: make android-apk-release
 
       - name: Collect APKs
@@ -57,15 +76,17 @@ jobs:
           mkdir -p out
           apk=build/app/outputs/flutter-apk
           cp "$apk"/*arm64-v8a*.apk out/Hiddify-Android-arm64.apk || true
-          cp "$apk"/*armeabi-v7a*.apk out/Hiddify-Android-arm7.apk || true
-          cp "$apk"/*x86_64*.apk out/Hiddify-Android-x86_64.apk || true
-          cp "$apk"/app-release.apk out/Hiddify-Android-universal.apk || true
+          if [ "${{ inputs.abi }}" = "all" ]; then
+            cp "$apk"/*armeabi-v7a*.apk out/Hiddify-Android-arm7.apk || true
+            cp "$apk"/*x86_64*.apk out/Hiddify-Android-x86_64.apk || true
+            cp "$apk"/app-release.apk out/Hiddify-Android-universal.apk || true
+          fi
           ls -lh out/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: hiddify-happ-android-apk
+          name: hiddify-happ-android-${{ inputs.abi || 'arm64' }}
           path: out/*.apk
           retention-days: 14
           compression-level: 0
