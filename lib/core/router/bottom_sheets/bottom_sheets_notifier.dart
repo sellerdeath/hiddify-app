@@ -34,6 +34,7 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
       builder: (context) => ClipRRect(
         borderRadius: BottomSheetConst.borderRadius,
         child: Material(
+          color: Colors.transparent,
           child: Padding(
             padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
             child: child,

@@ -16,6 +16,11 @@ class SubscriptionHeaderDefaults {
   static const String keyEmulateHapp = 'fork_sub_emulate_happ';
   static const String keyCustomUserAgent = 'fork_sub_custom_ua';
   static const String keyDeviceHwid = 'fork_sub_device_hwid';
+
+  /// Matches Remnawave Panel v3.0+ and XTLS HWID requirements (10-64 chars, Latin letters, digits, =, -).
+  static final RegExp hwidPattern = RegExp(r'^[a-zA-Z0-9=-]{10,64}$');
+
+  static bool isValidHwid(String value) => hwidPattern.hasMatch(value.trim());
 }
 
 class SubscriptionHeaderConfig {
@@ -70,8 +75,8 @@ class SubscriptionHeadersNotifier extends StateNotifier<SubscriptionHeaderConfig
 
   static String _loadOrCreateHwid(SharedPreferences prefs) {
     final existing = prefs.getString(SubscriptionHeaderDefaults.keyDeviceHwid);
-    if (existing != null && existing.isNotEmpty) {
-      return existing;
+    if (existing != null && SubscriptionHeaderDefaults.isValidHwid(existing)) {
+      return existing.trim();
     }
     final generated = const Uuid().v4();
     prefs.setString(SubscriptionHeaderDefaults.keyDeviceHwid, generated);
@@ -112,6 +117,30 @@ class SubscriptionHeadersNotifier extends StateNotifier<SubscriptionHeaderConfig
       emulateHapp: state.emulateHapp,
       customUserAgent: trimmed,
       hwid: state.hwid,
+      deviceVerOs: state.deviceVerOs,
+    );
+  }
+
+  Future<bool> setCustomHwid(String value) async {
+    final trimmed = value.trim();
+    if (!SubscriptionHeaderDefaults.isValidHwid(trimmed)) return false;
+    await _prefs.setString(SubscriptionHeaderDefaults.keyDeviceHwid, trimmed);
+    state = SubscriptionHeaderConfig(
+      emulateHapp: state.emulateHapp,
+      customUserAgent: state.customUserAgent,
+      hwid: trimmed,
+      deviceVerOs: state.deviceVerOs,
+    );
+    return true;
+  }
+
+  Future<void> resetHwid() async {
+    final generated = const Uuid().v4();
+    await _prefs.setString(SubscriptionHeaderDefaults.keyDeviceHwid, generated);
+    state = SubscriptionHeaderConfig(
+      emulateHapp: state.emulateHapp,
+      customUserAgent: state.customUserAgent,
+      hwid: generated,
       deviceVerOs: state.deviceVerOs,
     );
   }

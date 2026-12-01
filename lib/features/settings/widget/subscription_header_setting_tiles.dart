@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hiddify/core/http_client/subscription_headers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -16,11 +17,35 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
         SwitchListTile.adaptive(
           title: const Text('Имитировать клиент Happ'),
           subtitle: Text(
-            'HWID: ${config.hwid} · ${SubscriptionHeaderDefaults.deviceOs} ${config.deviceVerOs} (${SubscriptionHeaderDefaults.deviceModel})',
+            '${SubscriptionHeaderDefaults.deviceOs} ${config.deviceVerOs} (${SubscriptionHeaderDefaults.deviceModel})',
           ),
           secondary: const Icon(Icons.phonelink_setup_rounded),
           value: config.emulateHapp,
           onChanged: notifier.setEmulateHapp,
+        ),
+        ListTile(
+          title: const Text('HWID устройства'),
+          subtitle: Text(
+            config.hwid,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          leading: const Icon(Icons.fingerprint_rounded),
+          trailing: IconButton(
+            tooltip: 'Скопировать HWID',
+            icon: const Icon(Icons.copy_rounded),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: config.hwid));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('HWID скопирован в буфер обмена'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+          onTap: () => _showHwidDialog(context, config.hwid, notifier),
         ),
         ListTile(
           title: const Text('User-Agent для подписок'),
@@ -36,6 +61,69 @@ class SubscriptionHeaderSettingTiles extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _showHwidDialog(
+    BuildContext context,
+    String currentHwid,
+    SubscriptionHeadersNotifier notifier,
+  ) async {
+    final controller = TextEditingController(text: currentHwid);
+    String? errorText;
+
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('HWID устройства'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: '10–64 символа: a-z, A-Z, 0-9, -, =',
+                helperText: 'Формат: 10–64 символа [a-zA-Z0-9=-]',
+                errorText: errorText,
+              ),
+              onChanged: (val) {
+                final valid = SubscriptionHeaderDefaults.isValidHwid(val);
+                setState(() {
+                  errorText = valid ? null : 'Нужно 10–64 символа: латиница, цифры, - и =';
+                });
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await notifier.resetHwid();
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                },
+                child: const Text('Сбросить'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Отмена'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final ok = await notifier.setCustomHwid(controller.text);
+                  if (ok) {
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  } else {
+                    setState(() {
+                      errorText = 'Нужно 10–64 символа: латиница, цифры, - и =';
+                    });
+                  }
+                },
+                child: const Text('Сохранить'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> _showUserAgentDialog(

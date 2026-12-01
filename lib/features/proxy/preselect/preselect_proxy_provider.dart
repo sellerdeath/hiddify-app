@@ -15,6 +15,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _keySelectedPrefix = 'fork_preselect_proxy_';
 const _keyCachedListPrefix = 'fork_cached_proxies_';
 
+final _coreIndexSuffix = RegExp(r'\s*§\s*\d+$');
+
+/// Strips internal hiddify-core index suffixes like ` § 56` for clean display.
+String displayProxyTag(String tag) => tag.replaceFirst(_coreIndexSuffix, '').trim();
+
 const _ignoredOutboundTags = {
   'direct',
   'block',
@@ -74,7 +79,7 @@ class PreselectProxyNotifier extends StateNotifier<PreselectProxyState> {
     final cachedList = _prefs.getStringList('$_keyCachedListPrefix$profileId') ?? const <String>[];
 
     final parsedFromFile = await _extractServerTagsFromFile(profileId);
-    final merged = parsedFromFile.isNotEmpty ? parsedFromFile : cachedList;
+    final merged = cachedList.isNotEmpty ? cachedList : parsedFromFile;
 
     if (!mounted) return;
     state = PreselectProxyState(
@@ -124,13 +129,24 @@ class PreselectProxyNotifier extends StateNotifier<PreselectProxyState> {
     if (!_appliedForCurrentConnection) {
       _appliedForCurrentConnection = true;
       final desired = state.selectedTag;
-      if (desired != null &&
-          desired.isNotEmpty &&
-          desired != group.selected &&
-          group.items.any((e) => e.tag == desired)) {
-        await _ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(group.tag, desired);
+      if (desired != null && desired.isNotEmpty) {
+        final match = _findMatchingTag(group, desired);
+        if (match != null && match != group.selected) {
+          await _ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(group.tag, match);
+        }
       }
     }
+  }
+
+  static String? _findMatchingTag(OutboundGroup group, String desired) {
+    for (final item in group.items) {
+      if (item.tag == desired) return item.tag;
+    }
+    final cleanDesired = displayProxyTag(desired);
+    for (final item in group.items) {
+      if (displayProxyTag(item.tag) == cleanDesired) return item.tag;
+    }
+    return null;
   }
 
   Future<List<String>> _extractServerTagsFromFile(String profileId) async {
@@ -226,7 +242,7 @@ class OneUiPreselectServerCard extends ConsumerWidget {
     if (preselect.servers.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final selected = preselect.effectiveSelectedTag ?? preselect.servers.first;
+    final selected = displayProxyTag(preselect.effectiveSelectedTag ?? preselect.servers.first);
 
     return Padding(
       padding: margin,
@@ -235,7 +251,7 @@ class OneUiPreselectServerCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(OneUiRadii.card),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openServerSheet(context, ref),
+          onTap: () => _openServerSheet(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: Row(
@@ -281,20 +297,90 @@ class OneUiPreselectServerCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _openServerSheet(BuildContext context, WidgetRef ref) async {
+  Future<void> _openServerSheet(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.65,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
+        initialChildSize: 0.72,
+        minChildSize: 0.45,
+        maxChildSize: 0.92,
         expand: false,
-        builder: (_, scrollController) => _PreselectServerListBody(
-          scrollController: scrollController,
-          onPicked: () => Navigator.of(ctx).pop(),
+        builder: (_, scrollController) => SafeArea(
+          top: false,
+          child: _PreselectServerListBody(
+            scrollController: scrollController,
+            onPicked: () => Navigator.of(ctx).pop(),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Adaptive grid of preselectable servers for ProxiesOverviewPage when disconnected.
+class OneUiPreselectServersGrid extends ConsumerWidget {
+  const OneUiPreselectServersGrid({super.key, required this.crossAxisCount});
+
+  final int crossAxisCount;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final state = ref.watch(preselectProxyProvider);
+    final selected = state.effectiveSelectedTag;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      sliver: SliverGrid.builder(
+        itemCount: state.servers.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          mainAxisExtent: 68,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+        ),
+        itemBuilder: (context, index) {
+          final tag = state.servers[index];
+          final isSelected = tag == selected;
+          return Material(
+            color: isSelected
+                ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.14)
+                : OneUiColors.cardColor(theme.brightness),
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => ref.read(preselectProxyProvider.notifier).selectServer(tag),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                      color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                      size: 20,
+                    ),
+                    const Gap(12),
+                    Expanded(
+                      child: Text(
+                        displayProxyTag(tag),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -405,7 +491,7 @@ class _LiveQuickList extends ConsumerWidget {
           child: ListTile(
             dense: true,
             title: Text(
-              item.tag,
+              displayProxyTag(item.tag),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -471,7 +557,7 @@ class _PreselectServerListBody extends ConsumerWidget {
         Expanded(
           child: ListView.separated(
             controller: scrollController,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 20),
             itemCount: state.servers.length,
             separatorBuilder: (_, _) => const Gap(4),
             itemBuilder: (context, index) {
@@ -491,7 +577,7 @@ class _PreselectServerListBody extends ConsumerWidget {
                     size: 20,
                   ),
                   title: Text(
-                    tag,
+                    displayProxyTag(tag),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(

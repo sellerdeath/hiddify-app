@@ -42,9 +42,9 @@ class QuickSettingsModal extends HookConsumerWidget {
                 onSelectionChanged: (newSet) => ref.read(ConfigOptions.serviceMode.notifier).update(newSet.first),
               ),
             ),
-            const Divider(height: 2, thickness: 2),
+            const Divider(indent: 18, endIndent: 18),
             const LanSharingPreferenceWidget(showLeading: false),
-            const Divider(height: 2, thickness: 2),
+            const Divider(indent: 18, endIndent: 18),
             if (_classicChainLayout) const ChainQuickSettings() else const ChainQuickToggles(),
             // const Gap(12),
             // ListTile(
