@@ -181,7 +181,6 @@ class _OneUiFloatingPillNavBar extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 340),
             child: OneUiGlassSurface(
-              borderRadius: OneUiRadii.pill,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

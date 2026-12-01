@@ -40,7 +40,7 @@ class OneUiGlassSurface extends StatelessWidget {
           decoration: BoxDecoration(
             color: tint,
             borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: border, width: 1),
+            border: Border.all(color: border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.08),
