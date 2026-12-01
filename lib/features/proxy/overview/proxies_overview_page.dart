@@ -225,11 +225,11 @@ class ProxiesOverviewPage extends HookConsumerWidget with PresLogger {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(t.presentShortError(error), textAlign: TextAlign.center),
+                            Text(t.pages.proxies.loadFailed, textAlign: TextAlign.center),
                             const Gap(12),
                             FilledButton(
                               onPressed: () => ref.invalidate(proxiesOverviewNotifierProvider),
-                              child: Text(t.common.retry),
+                              child: Text(t.connection.tapToRetry),
                             ),
                           ],
                         ),
