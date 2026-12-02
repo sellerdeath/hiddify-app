@@ -1,206 +1,57 @@
-<div dir="ltr" align=center>
+# Hiddify App — Personal Fork (`sellerdeath/hiddify-app`)
 
-[**فارسی 🇮🇷**](README_fa.md) / [**Русский 🇷🇺**](README_ru.md) / [**简体中文 🇨🇳**](README_cn.md) / [**日本語 🇯🇵**](README_ja.md) / [**Português-BR 🇧🇷**](README_br.md)
+> **Атрибуция и лицензия / Attribution & License**
+> Данный репозиторий является некоммерческим open-source форком официального проекта **[hiddify/hiddify-app](https://github.com/hiddify/hiddify-app)** и распространяется на условиях оригинальной лицензии **[Hiddify Extended GNU General Public License v3 (LICENSE.md)](./LICENSE.md)** с соблюдением всех дополнительных условий (исходный код открыт в виде форка на GitHub, все сборки выполняются через GitHub Actions, не публикуется в официальных магазинах приложений, не используется в коммерческих целях).
+>
+> This repository is a non-commercial open-source fork of **[hiddify/hiddify-app](https://github.com/hiddify/hiddify-app)** distributed under the original **[Hiddify Extended GNU General Public License v3](./LICENSE.md)**. All releases are built automatically via GitHub Actions and distributed exclusively via GitHub (never published to app stores).
 
-</div>
-<br>
+---
 
-<p align="center"><img src="https://raw.githubusercontent.com/hiddify/hiddify.com/main/docs/assets/hiddify-app-logo.svg" width=56% alt="Hiddify" /></p>
-<br>
+## Что изменено в форке (Documented Changes)
 
-<div align="center">
+В соответствии с п. 3 [LICENSE.md](./LICENSE.md) ниже перечислены все отличия от оригинального `hiddify/hiddify-app`:
 
-[![GP-Installs](https://img.shields.io/endpoint?color=green&logo=google-play&logoColor=green&url=https%3A%2F%2Fplay.cuzi.workers.dev%2Fplay%3Fi%3Dapp.hiddify.com%26l%3DGoogle%2520Play%26m%3D%24shortinstalls&style=flat-square)](https://play.google.com/store/apps/details?id=app.hiddify.com) [![Downloads](https://img.shields.io/github/downloads/hiddify/hiddify-app/total?style=flat-square&logo=github)](https://github.com/hiddify/hiddify-app/releases/) [![Last Version](https://img.shields.io/github/release/hiddify/hiddify-app/all.svg?style=flat-square)](https://github.com/hiddify/hiddify-app/releases/) [![Last Release Date](https://img.shields.io/github/release-date/hiddify/hiddify-app.svg?style=flat-square)](https://github.com/hiddify/hiddify-app/releases/) [![commits](https://img.shields.io/github/commit-activity/m/hiddify/hiddify-app?style=flat-square)](https://github.com/hiddify/hiddify-app/commits/)
-[![YouTube](https://img.shields.io/badge/YouTube-@hiddify-FF0000?style=flat-square&logo=youtube)](https://www.youtube.com/@hiddify) [![Telegram Channel](https://img.shields.io/endpoint?label=Channel&style=flat-square&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fhiddify&color=blue)](https://telegram.dog/hiddify) [![Telegram Group](https://img.shields.io/endpoint?color=neon&label=Support%20Group&style=flat-square&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fhiddify_board)](https://telegram.dog/hiddify_board/5)
+### 1. Заголовки подписок (эмуляция клиента Happ + постоянный HWID)
+* Добавлен изолированный модуль `lib/core/http_client/subscription_headers.dart` и поддержка per-request заголовков в `lib/core/http_client/dio_http_client.dart`.
+* При загрузке и обновлении подписок в `lib/features/profile/data/profile_parser.dart` отправляются заголовки `User-Agent` (`Happ/3.0.0/android` по умолчанию), постоянный `x-hwid` (генерируется один раз и сохраняется в `SharedPreferences`), `x-device-os`, реальная версия `x-ver-os` (на Android читается через встроенный канал `os_version`) и `x-device-model`.
+* Подмена изолирована исключительно в запросах подписок и не затрагивает проверку обновлений и остальные запросы приложения.
+* В **Настройки → Общие** добавлены:
+  * переключатель **«Имитировать клиент Happ»**;
+  * просмотр, копирование, ручной ввод с валидацией (`10–64` символа `[a-zA-Z0-9=-]`) и сброс **HWID устройства**;
+  * ручное переопределение **User-Agent для подписок**.
 
-</div>
+### 2. Совместимость Xray JSON и протокола XHTTP
+* В `lib/features/profile/data/profile_parser.dart` добавлен перенос поля `remarks` из Xray JSON-подписок в `tag` основного прокси-аутбаунда, чтобы вместо технических тегов (`proxy`) отображались реальные названия серверов.
+* Добавлена нормализация Xray v26+ XHTTP-параметров (`sessionIDPlacement` / `sessionIDKey` → `sessionPlacement` / `sessionKey`, выравнивание `sessionPlacement` при не-`path` значениях `seqPlacement`), устраняющая ошибку валидации `SeqPlacement must be path when SessionPlacement is path`.
 
-## What is the Hiddify app?
+### 3. Выбор сервера до подключения
+* Добавлен изолированный модуль `lib/features/proxy/preselect/preselect_proxy_provider.dart`: читает список узлов активного профиля (и кэширует реальные теги из ядра), позволяет выбрать целевой сервер до старта VPN и автоматически переключается на него сразу после подключения.
 
-The Hiddify app is a free, open-source and ad-free proxy and VPN client for **Android, iOS, Windows, macOS and Linux**. It is built on [sing-box](https://github.com/SagerNet/sing-box) and works with almost every protocol and subscription format, so you can use it with any proxy panel, including [Hiddify Manager](https://github.com/hiddify/Hiddify-Manager).
+### 4. Адаптивный интерфейс (Foldable / Desktop) и два стиля дизайна
+* Добавлен переключатель **«Стиль интерфейса»** в **Настройки → Общие** (`lib/core/theme/ui_style_provider.dart`, `lib/core/theme/one_ui_theme.dart`, `lib/core/widget/one_ui_components.dart`):
+  * **Liquid Glass (iOS / macOS)** — фиксированные светлая (`#F2F2F7`) и OLED-чёрная (`#000000`) темы без динамического цвета, стеклянные плавающие элементы навигации с кастомным GLSL-шейдером преломления (`assets/shaders/liquid_glass.frag`) на Android (Impeller) и матовым fallback на Windows (Skia), интерактивный `LiquidGlassSwitch`, круглая кнопка `+` рядом с нижней капсулой.
+  * **One UI 9 (Samsung)** — сгруппированные карточки со скруглением 24–28 dp, поддержка системного динамического цвета Android, OLED-чёрная тёмная тема.
+* Отдельная «Чёрная» тема объединена с «Тёмной» (чистый OLED `#000000` для обоих стилей).
+* Адаптивная вёрстка для складных смартфонов и ПК (`>= 600 dp`): Two-Pane на Главной (подключение слева, быстрый список серверов справа), Master-Detail в Настройках, сетка в 2–3 колонки на экране Прокси, кастомная боковая панель навигации и исправленные отступы блока «Трафик».
 
-<div align=center>
-<img width=90% alt="Hiddify app" src="docs/demo-en.webp">
-</div>
+### 5. Канал обновлений и «О программе»
+* В `lib/core/model/constants.dart` ссылки репозитория и API релизов переведены на `sellerdeath/hiddify-app`.
+* В `lib/features/about/widget/about_page.dart` добавлена индикация версии форка (`Constants.forkVersion`), убран переключатель бета-обновлений и ссылка на официальный Telegram-канал.
+* В `lib/features/app_update/data/app_update_repository.dart` исправлена обработка пустого списка релизов.
 
-## 🚀 Main features
+---
 
-- ✈️ **One app on every device:** Android (phones and Android TV), iOS, Windows, macOS and Linux.
-- 🎁 **Free profiles:** connect without a server of your own with the built-in free WARP and Psiphon profiles.
-- 🟡 **Many protocols:** VLESS, VMess, Trojan, Reality, Shadowsocks, Hysteria2, TUIC, WireGuard, SSH, AnyTLS and more, with the latest [Xray-core](https://github.com/XTLS/Xray-core) and sing-box features such as [VLESS encryption](https://github.com/hiddify/hiddify-sing-box/blob/v5/docs/hiddify/features/protocols/vless-encryption.en.md).
-- 🔗 **Every subscription format:** sing-box, V2Ray (Base64 or plain links), Clash and Clash Meta, with automatic subscription updates.
-- 🔍 **Automatic server choice:** the app tests every server and picks the fastest one; you can also choose a server yourself.
-- 🛡 **Extra security and proxy unblocker** options for countries with strong filtering, with ready rules for Iran, China, Russia and other regions.
-- 🔀 **VPN or proxy mode,** per-app routing on Android, and connection sharing with other devices on your network.
-- 📊 **Profile details:** remaining days and data for each subscription.
-- 🌍 **30 languages,** dark and light themes.
-- 💻 **[HiddifyCli](https://hiddify.com/app/HiddifyCli-guide/)** for servers and computers without a desktop.
-- ⭐ **Open source, secure and community driven,** available on the official stores.
+## Сборка через GitHub Actions (Automated Builds)
 
-## 🛍️ Get it on the stores
+В соответствии с условием лицензии все релизные сборки выполняются через GitHub Actions:
 
-<a href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532?platform=iphone"><img height=50px src="https://github.com/user-attachments/assets/a7c62126-07ce-4f18-8197-bbb672f6d8be" alt="App Store"></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://play.google.com/store/apps/details?id=app.hiddify.com"><img height=50px src="docs/google-play-badge.png" alt="Google Play"></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://apps.microsoft.com/detail/9ndgwm32bnxk" target="_blank"><img height=50px src="https://github.com/hiddify/hiddify-next/assets/125398461/620750bb-4459-41b5-9f86-ba82119345b8" alt="Microsoft Store"></a>
+* **Android APK (`arm64` / `all`):** вкладка **Actions → Build Android APK (Fork) → Run workflow** (`.github/workflows/build-android-fork.yml`).
+* **Windows (`Portable ZIP` / `Setup EXE`):** вкладка **Actions → Build Windows (Fork) → Run workflow** (`.github/workflows/build-windows-fork.yml`).
 
-## 📥 Direct download
+Готовые файлы доступны в разделе **Artifacts** завершённого запуска или во вкладке **Releases**.
 
-Files from the [latest release](https://github.com/hiddify/hiddify-app/releases/latest):
+---
 
-<div align=left>
-<table>
-    <thead align=left>
-        <tr>
-            <th>OS</th>
-            <th>Download</th>
-        </tr>
-    </thead>
-    <tbody align=left>
-        <tr>
-            <td>Android</td>
-            <td>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Android-universal.apk"><img src="https://img.shields.io/badge/APK-Universal-044d29.svg?logo=android"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Android-arm64.apk"><img src="https://img.shields.io/badge/APK-ARMv8-168039.svg?logo=android"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Android-arm7.apk"><img src="https://img.shields.io/badge/APK-ARMv7-45bf55.svg?logo=android"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Android-x86_64.apk"><img src="https://img.shields.io/badge/APK-x64-96ed89.svg?logo=android"></a>
-            </td>
-        </tr>
-        <tr>
-            <td>iOS</td>
-            <td>
-                <a href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532"><img src="https://img.shields.io/badge/App_Store-iPhone_and_iPad-0D96F6.svg?logo=apple"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-iOS.ipa"><img src="https://img.shields.io/badge/IPA-Universal-c0c0c0.svg?logo=ios"></a>
-            </td>
-        </tr>
-        <tr>
-            <td>Windows</td>
-            <td>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Windows-Setup-x64.exe"><img src="https://img.shields.io/badge/Setup-x64-2d7d9a.svg?logo=windows"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Windows-Setup-x64.Msix"><img src="https://img.shields.io/badge/MSIX-x64-0078d7.svg?logo=windows"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Windows-Portable-x64.zip"><img src="https://img.shields.io/badge/Portable-x64-67b7d1.svg?logo=windows"></a>
-            </td>
-        </tr>
-        <tr>
-            <td>macOS</td>
-            <td>
-                <a href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532"><img src="https://img.shields.io/badge/App_Store-Apple_Silicon-D33A54.svg?logo=apple"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-MacOS.dmg"><img src="https://img.shields.io/badge/DMG-Universal-ea005e.svg?logo=apple"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-MacOS-Installer.pkg"><img src="https://img.shields.io/badge/PKG-Universal-bc544b.svg?logo=apple"></a>
-            </td>
-        </tr>
-        <tr>
-            <td>Linux</td>
-            <td>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Linux-x64.AppImage"><img src="https://img.shields.io/badge/AppImage-x64-f84e29.svg?logo=linux"></a><br>
-                <a href="https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Debian-x64.deb"><img src="https://img.shields.io/badge/Deb_Package-x64-FF9966.svg?logo=debian"></a>
-            </td>
-        </tr>
-    </tbody>
-</table>
-</div>
+## Благодарности и оригинальный проект
 
-## ⚙️ Installation and tutorials
-
-Step-by-step guides for every device, with pictures, are on our website:
-
-- [How to install the Hiddify app](https://hiddify.com/app/How-to-install-Hiddify-app/) (Android, iPhone, Windows, macOS, Linux)
-- [How to use the Hiddify app](https://hiddify.com/app/How-to-use-Hiddify-app/) (add a profile, connect, choose a server, settings)
-- [All app tutorials and videos](https://hiddify.com/app/)
-
-<div align="center">
-
-<a href="https://hiddify.com/app/"><img width="100%" alt="hiddify.com" src="docs/tutorials-en.webp" /></a>
-
-</div>
-
-## 🌎 Translations
-
-The app is available in 30 languages. You can improve a language or add a new one by editing the JSON files in [`assets/translations`](assets/translations) or with the [Inlang online editor](https://fink.inlang.com/github.com/hiddify/hiddify-app) [![Translate with Inlang](https://img.shields.io/badge/%20-%20-3ECF8E?logo=i18next&logoColor=white)](https://fink.inlang.com/github.com/hiddify/hiddify-app).
-
-## ✏️ Acknowledgements
-
-We sincerely thank the contributors of these projects; their solid foundation and features made this app possible:
-
-- [sing-box](https://github.com/SagerNet/sing-box)
-- [Xray](https://github.com/XTLS/Xray-core)
-- [sing-box for Android](https://github.com/SagerNet/sing-box-for-android)
-- [sing-box for Apple](https://github.com/SagerNet/sing-box-for-apple)
-- [Clash](https://github.com/Dreamacro/clash)
-- [Clash Meta](https://github.com/MetaCubeX/Clash.Meta)
-- [FClash](https://github.com/Fclash/Fclash)
-- Our sing-box fork, [hiddify-sing-box](https://github.com/hiddify/hiddify-sing-box), with work from these projects ([full list](https://github.com/hiddify/hiddify-sing-box#credits)):
-  - [shtorm-7/sing-box-extended](https://github.com/shtorm-7/sing-box-extended) with [connect-ip-go](https://github.com/shtorm-7/connect-ip-go), [sing-dns](https://github.com/shtorm-7/sing-dns) and [dnscrypt](https://github.com/shtorm-7/dnscrypt): AmneziaWG, WARP, Mieru, XHTTP, SDNS, mKCP, Sudoku, Bond
-  - [Leadaxe/sing-box-lx](https://github.com/Leadaxe/sing-box-lx) and [utls-lx](https://github.com/Leadaxe/utls-lx)
-  - [reF1nd/sing-box](https://github.com/reF1nd/sing-box)
-  - [kyochikuto/sing-box-plus](https://github.com/kyochikuto/sing-box-plus): WARP scanner, TLS fragment
-  - [starifly/sing-vmess](https://github.com/starifly/sing-vmess): VLESS encryption
-  - [Diniboy1123/usque](https://github.com/Diniboy1123/usque) and [connect-ip-go](https://github.com/Diniboy1123/connect-ip-go): WARP MASQUE
-  - [amnezia-vpn/amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go): AmneziaWG
-  - [WireGuard](https://git.zx2c4.com/wireguard-go)
-  - [refraction-networking/utls](https://github.com/refraction-networking/utls) and [metacubex/utls](https://github.com/metacubex/utls): uTLS
-  - [Psiphon-Labs/psiphon-tunnel-core](https://github.com/Psiphon-Labs/psiphon-tunnel-core) and [CluvexStudio/psiphon-tunnel-core](https://github.com/CluvexStudio/psiphon-tunnel-core): Psiphon
-  - [CluvexStudio/Aether](https://github.com/CluvexStudio/Aether): Psiphon protocol choices
-  - [patterniha/MITM-DomainFronting](https://github.com/patterniha/MITM-DomainFronting): CDN edge server names
-  - [dnstt](https://www.bamsoftware.com/software/dnstt/) and [net2share/vaydns](https://github.com/net2share/vaydns): DNSTT, VayDNS
-  - [masterking32/MasterDnsVPN](https://github.com/masterking32/MasterDnsVPN): MasterDNS
-  - [getlantern/soar](https://github.com/getlantern/soar): Soar
-  - [kianmhz/GooseRelayVPN](https://github.com/kianmhz/GooseRelayVPN): GooseRelay
-  - [enfein/mieru](https://github.com/enfein/mieru): Mieru
-  - [SUDOKU-ASCII/sudoku](https://github.com/SUDOKU-ASCII/sudoku): Sudoku
-  - [TrustTunnel](https://github.com/TrustTunnel/TrustTunnel) and [xchacha20-poly1305/sing-trusttunnel](https://github.com/xchacha20-poly1305/sing-trusttunnel): TrustTunnel
-  - [Tailscale](https://github.com/tailscale/tailscale)
-  - [cretz/bine](https://github.com/cretz/bine): Tor
-  - [xtaci/kcp-go](https://github.com/xtaci/kcp-go): mKCP
-  - [quic-go](https://github.com/quic-go/quic-go)
-  - [gVisor](https://github.com/google/gvisor)
-  - [Pion](https://github.com/pion) and [kulikov0/headless-client](https://github.com/kulikov0/headless-client): call tunnel
-  - [ameshkov/dnscrypt](https://github.com/ameshkov/dnscrypt): DNSCrypt
-  - [pires/go-proxyproto](https://github.com/pires/go-proxyproto): PROXY protocol
-  - [shadowsocks/simple-obfs](https://github.com/shadowsocks/simple-obfs): simple-obfs
-  - [miekg/dns](https://github.com/miekg/dns): DNS
-  - [GFW-knocker](https://github.com/GFW-knocker): WireGuard noise
-  - [patterniha/Xray-core](https://github.com/patterniha/xray-core): finalmask `merge`, `oob`
-  - [PoriyaVali/mirage](https://github.com/PoriyaVali/mirage): finalmask `mirage`
-- [Vazirmatn font by Saber Rastikerdar](https://github.com/rastikerdar/vazirmatn)
-- [Others](./pubspec.yaml)
-
-## 🎯 Donation and support
-
-The easiest way to support us is to give this repository a star (⭐) at the top of this page.
-
-<div align=center>
-<a href="https://next.ossinsight.io/widgets/official/analyze-repo-stars-history?repo_id=643504282" target="_blank" style="display: block" align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://next.ossinsight.io/widgets/official/analyze-repo-stars-history/thumbnail.png?repo_id=643504282&image_size=auto&color_scheme=dark" width="721" height="auto">
-    <img alt="Star History of hiddify/hiddify-app" src="https://next.ossinsight.io/widgets/official/analyze-repo-stars-history/thumbnail.png?repo_id=643504282&image_size=auto&color_scheme=light" width="721" height="auto">
-  </picture>
-</a>
-</div>
-
-We also need financial support for our services. All our work is voluntary, and every donation goes to the development of the project. See our [donation page](https://hiddify.com/donation-and-support/).
-
-## 👩‍🏫 Collaboration and contact
-
-Hiddify is a community-driven project. If you'd like to contribute, please read the [contribution guidelines](./CONTRIBUTING.md). We especially welcome help with **Flutter, Go, iOS development (Swift) and Android development (Kotlin)**.
-
-<div align=center>
-<br>
-
-[![Email](https://img.shields.io/badge/Email-contribute@hiddify.com-005FF9?style=flat-square&logo=mail.ru)](mailto:contribute@hiddify.com)
-[![Telegram Channel](https://img.shields.io/endpoint?label=Channel&style=flat-square&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fhiddify&color=blue)](https://telegram.dog/hiddify)
-[![Telegram Group](https://img.shields.io/endpoint?color=neon&label=Support%20Group&style=flat-square&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fhiddify_board)](https://telegram.dog/hiddify_board)
-[![YouTube](https://img.shields.io/badge/YouTube-@hiddify-FF0000?style=flat-square&logo=youtube)](https://www.youtube.com/@hiddify)
-[![X](https://img.shields.io/twitter/follow/hiddify_com?color=%231DA1F2&logo=x&logoColor=white&style=flat-square)](https://twitter.com/intent/follow?screen_name=hiddify_com)
-
-</div>
-
-<p align=center>
-We thank everyone who takes part in this project, here on GitHub and the many more outside it. It means a lot to us. ♥
-</p>
-
-<p align=center>
-<a href="https://github.com/hiddify/hiddify-app/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=hiddify/hiddify-app" alt="Contributors" />
-</a>
-</p>
-<p align=center>
-Made with <a target="_blank" href="https://contrib.rocks">Contrib.Rocks</a>
-</p>
+Основная кодовая база, ядро `hiddify-core` (на базе `sing-box`) и кроссплатформенная архитектура созданы командой **[Hiddify](https://github.com/hiddify/hiddify-app)**. Подробная документация по базовым возможностям клиента доступна в оригинальном репозитории: [https://github.com/hiddify/hiddify-app](https://github.com/hiddify/hiddify-app).

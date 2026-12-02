@@ -68,9 +68,12 @@ class PreselectProxyNotifier extends StateNotifier<PreselectProxyState> {
 
   final Ref _ref;
   final SharedPreferences _prefs;
-  bool _appliedForCurrentConnection = false;
+  String? _appliedProfileId;
 
   Future<void> loadForProfile(String? profileId) async {
+    if (profileId != state.profileId) {
+      _appliedProfileId = null;
+    }
     if (profileId == null || profileId.isEmpty) {
       state = const PreselectProxyState();
       return;
@@ -88,6 +91,12 @@ class PreselectProxyNotifier extends StateNotifier<PreselectProxyState> {
       servers: merged,
       selectedTag: savedSelected,
     );
+
+    // If VPN is already running on the newly switched profile, apply its saved server immediately.
+    final liveGroup = _ref.read(proxiesOverviewNotifierProvider).valueOrNull;
+    if (liveGroup != null) {
+      await syncWithLiveGroup(liveGroup);
+    }
   }
 
   Future<void> selectServer(String tag) async {
@@ -102,39 +111,47 @@ class PreselectProxyNotifier extends StateNotifier<PreselectProxyState> {
   }
 
   /// Caches live server tags from hiddify-core and applies the user's preselected server
-  /// once when a new VPN session comes online.
+  /// once per connection AND whenever the user switches to another profile while connected.
   Future<void> syncWithLiveGroup(OutboundGroup? group) async {
     if (group == null) {
-      _appliedForCurrentConnection = false;
+      _appliedProfileId = null;
       return;
     }
 
     final profileId = state.profileId;
+    if (profileId == null || profileId.isEmpty) return;
+
+    final desired = state.selectedTag;
+    if (_appliedProfileId != profileId) {
+      if (desired != null && desired.isNotEmpty) {
+        final match = _findMatchingTag(group, desired);
+        if (match == null) {
+          // Live group still belongs to the previous profile while core is restarting; wait for next emit.
+          return;
+        }
+        _appliedProfileId = profileId;
+        if (match != group.selected) {
+          await _ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(group.tag, match);
+        }
+      } else {
+        _appliedProfileId = profileId;
+      }
+    }
+
     final liveTags = group.items
         .where((e) => !e.isGroup && e.tag != lowestGroupTag && e.tag != balanceGroupTag)
         .map((e) => e.tag)
         .where((tag) => tag.isNotEmpty)
         .toList();
 
-    if (profileId != null && liveTags.isNotEmpty) {
+    if (liveTags.isNotEmpty) {
       await _prefs.setStringList('$_keyCachedListPrefix$profileId', liveTags);
-      if (mounted) {
+      if (mounted && state.profileId == profileId) {
         state = PreselectProxyState(
           profileId: profileId,
           servers: liveTags,
           selectedTag: state.selectedTag ?? group.selected,
         );
-      }
-    }
-
-    if (!_appliedForCurrentConnection) {
-      _appliedForCurrentConnection = true;
-      final desired = state.selectedTag;
-      if (desired != null && desired.isNotEmpty) {
-        final match = _findMatchingTag(group, desired);
-        if (match != null && match != group.selected) {
-          await _ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(group.tag, match);
-        }
       }
     }
   }
