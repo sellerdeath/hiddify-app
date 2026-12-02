@@ -11,6 +11,7 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/model/failures.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
+import 'package:hiddify/core/widget/one_ui_components.dart';
 import 'package:hiddify/features/profile/details/json_editor.dart';
 import 'package:hiddify/features/profile/details/profile_details_notifier.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
@@ -39,6 +40,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
     final t = ref.watch(translationsProvider).requireValue;
     final formKey = useMemoized(() => GlobalKey<FormState>());
     final provider = profileDetailsNotifierProvider(id);
+    final isNarrow = MediaQuery.sizeOf(context).width < 600;
+    final bottomClearance = isNarrow ? kOneUiFloatingNavClearance + 16 : 16.0;
 
     return ref
         .watch(ProfileDetailsNotifierProvider(id))
@@ -303,6 +306,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                     }
                                   },
                                   enableHorizontalScroll: true,
+                                  bottomPadding: bottomClearance,
                                   json: config.text,
                                 )
                               : TextFormField(
@@ -313,9 +317,9 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                   maxLines: null,
                                   expands: true,
                                   textAlignVertical: TextAlignVertical.top,
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     border: InputBorder.none,
-                                    contentPadding: EdgeInsets.only(left: 5, top: 8, bottom: 8),
+                                    contentPadding: EdgeInsets.only(left: 5, top: 8, bottom: 8 + bottomClearance),
                                   ),
                                 ),
                         AsyncError(:final error) => Center(child: Text(t.presentShortError(error))),

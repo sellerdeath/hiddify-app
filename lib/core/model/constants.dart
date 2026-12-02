@@ -4,7 +4,7 @@ import 'package:hiddify/utils/utils.dart';
 
 abstract class Constants {
   static const appName = "Hiddify";
-  static const forkVersion = "2.0";
+  static const forkVersion = "2.1";
   static const githubUrl = "https://github.com/sellerdeath/hiddify-app";
   static const licenseUrl = "https://github.com/hiddify/hiddify-next?tab=License-1-ov-file#readme";
   static const githubReleasesApiUrl = "https://api.github.com/repos/sellerdeath/hiddify-app/releases";

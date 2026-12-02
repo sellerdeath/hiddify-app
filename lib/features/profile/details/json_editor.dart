@@ -415,6 +415,7 @@ class JsonEditor extends StatefulWidget {
     this.searchDuration = const Duration(milliseconds: 500),
     this.hideEditorsMenuButton = false,
     this.expandedObjects = const [],
+    this.bottomPadding = 0,
   }) : assert(editors.length > 0, "editors list cannot be empty");
 
   /// JSON string to be edited.
@@ -487,6 +488,9 @@ class JsonEditor extends StatefulWidget {
   /// ```
   final List expandedObjects;
 
+  /// Extra bottom padding inside the scrollable editor views (e.g. for floating nav bars).
+  final double bottomPadding;
+
   @override
   State<JsonEditor> createState() => _JsonEditorState();
 }
@@ -554,6 +558,11 @@ class _JsonEditorState extends State<JsonEditor> {
 
   void copyData() async {
     await Clipboard.setData(ClipboardData(text: const JsonEncoder.withIndent(' ').convert(_data)));
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Copied'), duration: Duration(seconds: 1)),
+      );
+    }
   }
 
   bool updateParentObjects(List newExpandList) {
@@ -750,92 +759,121 @@ class _JsonEditorState extends State<JsonEditor> {
                   color: _themeColor,
                   border: _onError ? const Border(bottom: BorderSide(color: Colors.red, width: 2)) : null,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-                  child: Row(
-                    children: [
-                      const Text('Config Editor:  '),
-                      if (!widget.hideEditorsMenuButton)
-                        PopupMenuButton<Editors>(
-                          initialValue: _editor,
-                          tooltip: 'Change editor',
-                          padding: EdgeInsets.zero,
-                          onSelected: (value) {
-                            if (value == Editors.text) {
-                              _controller.text = _stringifyData(_data, 0, true);
-                            }
-                            setState(() {
-                              _editor = value;
-                            });
-                          },
-                          position: PopupMenuPosition.under,
-                          enabled: widget.editors.length > 1,
-                          constraints: const BoxConstraints(minWidth: 50, maxWidth: 150),
-                          itemBuilder: (context) {
-                            return <PopupMenuEntry<Editors>>[
-                              PopupMenuItem<Editors>(
-                                height: _popupMenuHeight,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                enabled: widget.editors.contains(Editors.tree),
-                                value: Editors.tree,
-                                child: const Text("Tree"),
-                              ),
-                              PopupMenuItem<Editors>(
-                                height: _popupMenuHeight,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                enabled: widget.editors.contains(Editors.text),
-                                value: Editors.text,
-                                child: const Text("Text"),
-                              ),
-                            ];
-                          },
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_editor.name, style: const TextStyle(fontSize: 16)),
-                              const Icon(Icons.arrow_drop_down, size: 20),
-                            ],
-                          ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Config Editor: '),
+                                if (!widget.hideEditorsMenuButton)
+                                  PopupMenuButton<Editors>(
+                                    initialValue: _editor,
+                                    tooltip: 'Change editor',
+                                    padding: EdgeInsets.zero,
+                                    onSelected: (value) {
+                                      if (value == Editors.text) {
+                                        _controller.text = _stringifyData(_data, 0, true);
+                                      }
+                                      setState(() {
+                                        _editor = value;
+                                      });
+                                    },
+                                    position: PopupMenuPosition.under,
+                                    enabled: widget.editors.length > 1,
+                                    constraints: const BoxConstraints(minWidth: 50, maxWidth: 150),
+                                    itemBuilder: (context) {
+                                      return <PopupMenuEntry<Editors>>[
+                                        PopupMenuItem<Editors>(
+                                          height: _popupMenuHeight,
+                                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                                          enabled: widget.editors.contains(Editors.tree),
+                                          value: Editors.tree,
+                                          child: const Text("Tree"),
+                                        ),
+                                        PopupMenuItem<Editors>(
+                                          height: _popupMenuHeight,
+                                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                                          enabled: widget.editors.contains(Editors.text),
+                                          value: Editors.text,
+                                          child: const Text("Text"),
+                                        ),
+                                      ];
+                                    },
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(_editor.name, style: const TextStyle(fontSize: 16)),
+                                        const Icon(Icons.arrow_drop_down, size: 20),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(width: 8),
+                                if (_editor == Editors.text) ...[
+                                  InkWell(
+                                    onTap: () {
+                                      _controller.text = _stringifyData(_data, 0, true);
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Tooltip(message: 'Format', child: Icon(Icons.format_align_left, size: 20)),
+                                    ),
+                                  ),
+                                ] else ...[
+                                  if (_results != null) ...[Text("$_results results"), const SizedBox(width: 4)],
+                                  _SearchField(onSearch, onSearchAction),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    onTap: () {
+                                      _expandedObjects[["config"].toString()] = true;
+                                      expandAllObjects(_data, ["config"]);
+                                      setState(() {});
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Tooltip(message: 'Expand All', child: Icon(Icons.expand, size: 20)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: () {
+                                      _expandedObjects.clear();
+                                      setState(() {});
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Tooltip(message: 'Collapse All', child: Icon(Icons.compress, size: 20)),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: copyData,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Tooltip(message: 'Copy', child: Icon(Icons.copy, size: 20)),
+                                  ),
+                                ),
+                                if (widget.actions.isNotEmpty) const SizedBox(width: 8),
+                                ...widget.actions,
+                              ],
+                            ),
+                          ],
                         ),
-                      const Spacer(),
-                      if (_editor == Editors.text) ...[
-                        const SizedBox(width: 20),
-                        InkWell(
-                          onTap: () {
-                            _controller.text = _stringifyData(_data, 0, true);
-                          },
-                          child: const Tooltip(message: 'Format', child: Icon(Icons.format_align_left, size: 20)),
-                        ),
-                      ] else ...[
-                        const SizedBox(width: 20),
-                        if (_results != null) ...[Text("$_results results"), const SizedBox(width: 5)],
-                        _SearchField(onSearch, onSearchAction),
-                        const SizedBox(width: 20),
-                        InkWell(
-                          onTap: () {
-                            _expandedObjects[["config"].toString()] = true;
-                            expandAllObjects(_data, ["config"]);
-                            setState(() {});
-                          },
-                          child: const Tooltip(message: 'Expand All', child: Icon(Icons.expand, size: 20)),
-                        ),
-                        const SizedBox(width: 20),
-                        InkWell(
-                          onTap: () {
-                            _expandedObjects.clear();
-                            setState(() {});
-                          },
-                          child: const Tooltip(message: 'Collapse All', child: Icon(Icons.compress, size: 20)),
-                        ),
-                      ],
-                      const SizedBox(width: 20),
-                      InkWell(
-                        onTap: copyData,
-                        child: const Tooltip(message: 'Copy', child: Icon(Icons.copy, size: 20)),
                       ),
-                      if (widget.actions.isNotEmpty) const SizedBox(width: 20),
-                      ...widget.actions,
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -844,6 +882,7 @@ class _JsonEditorState extends State<JsonEditor> {
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: widget.bottomPadding),
                     child: wrapWithHorizontolScroll(
                       _Holder(
                         key: UniqueKey(),
@@ -870,9 +909,9 @@ class _JsonEditorState extends State<JsonEditor> {
                     minLines: null,
                     expands: true,
                     textAlignVertical: TextAlignVertical.top,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.only(left: 5, top: 8, bottom: 8),
+                      contentPadding: EdgeInsets.only(left: 5, top: 8, bottom: 8 + widget.bottomPadding),
                     ),
                   ),
                 ),
@@ -1629,7 +1668,7 @@ class _SearchField extends StatelessWidget {
             decoration: InputDecoration(
               hintText: "Search",
               hintStyle: Theme.of(context).textTheme.bodySmall,
-              constraints: const BoxConstraints(maxWidth: 100),
+              constraints: const BoxConstraints(maxWidth: 72),
               border: InputBorder.none,
               // fillColor: Colors.transparent,
               // filled: true,
