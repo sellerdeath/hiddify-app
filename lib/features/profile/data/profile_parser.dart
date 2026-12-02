@@ -455,7 +455,24 @@ class ProfileParser with InfraLogger {
     if (raw is! Map<String, dynamic>) return false;
     var changed = false;
 
-    for (final key in ['sessionPlacement', 'sessionIDPlacement', 'seqPlacement']) {
+    // Normalize Xray v26+ aliases (`sessionIDPlacement` / `sessionIDKey`) into the
+    // `sessionPlacement` / `sessionKey` names that hiddify-core's sing-box parser reads.
+    for (final alias in ['sessionIDPlacement', 'sessionIdPlacement']) {
+      final val = raw[alias];
+      if (val is String && val.trim().isNotEmpty && (raw['sessionPlacement']?.toString().trim().isEmpty ?? true)) {
+        raw['sessionPlacement'] = val.trim();
+        changed = true;
+      }
+    }
+    for (final alias in ['sessionIDKey', 'sessionIdKey']) {
+      final val = raw[alias];
+      if (val is String && val.trim().isNotEmpty && (raw['sessionKey']?.toString().trim().isEmpty ?? true)) {
+        raw['sessionKey'] = val.trim();
+        changed = true;
+      }
+    }
+
+    for (final key in ['sessionPlacement', 'sessionIDPlacement', 'sessionIdPlacement', 'seqPlacement']) {
       final v = raw[key];
       if (v is String && v.trim().isEmpty) {
         raw.remove(key);
@@ -463,16 +480,21 @@ class ProfileParser with InfraLogger {
       }
     }
 
-    final sessionPlacement = (raw['sessionPlacement'] ?? raw['sessionIDPlacement'])?.toString().trim().toLowerCase();
+    final sessionPlacement = raw['sessionPlacement']?.toString().trim().toLowerCase();
     final seqPlacement = raw['seqPlacement']?.toString().trim().toLowerCase();
+    final hasSessionKey = (raw['sessionKey']?.toString().trim().isNotEmpty ?? false);
 
-    if (sessionPlacement == 'path' && (seqPlacement == null || seqPlacement.isEmpty || seqPlacement == 'path')) {
-      raw.remove('sessionPlacement');
-      raw.remove('sessionIDPlacement');
-      if (seqPlacement == 'path') raw.remove('seqPlacement');
+    // If seqPlacement is non-path (e.g. "query" / "header" / "cookie") while sessionPlacement is
+    // missing or defaulted to "path" (common when Xray uses sessionKey/seqKey like media_sid/offset),
+    // align sessionPlacement with seqPlacement instead of forcing seqPlacement to "path".
+    if (seqPlacement != null &&
+        seqPlacement.isNotEmpty &&
+        seqPlacement != 'path' &&
+        (sessionPlacement == null || sessionPlacement.isEmpty || (sessionPlacement == 'path' && hasSessionKey))) {
+      raw['sessionPlacement'] = seqPlacement;
       changed = true;
-    } else if (sessionPlacement == 'path' && seqPlacement != null && seqPlacement != 'path') {
-      raw['seqPlacement'] = 'path';
+    } else if (sessionPlacement == 'path' && (seqPlacement == null || seqPlacement.isEmpty)) {
+      raw.remove('sessionPlacement');
       changed = true;
     }
 

@@ -76,7 +76,7 @@ class OneUiGlassSurface extends StatefulWidget {
     required this.child,
     this.borderRadius = OneUiRadii.pill,
     this.padding,
-    this.blurSigma = 12,
+    this.blurSigma = 22,
   });
 
   final Widget child;
@@ -114,11 +114,11 @@ class _OneUiGlassSurfaceState extends State<OneUiGlassSurface> {
         ? Colors.transparent
         : isGlass
         ? (isDark
-            ? const Color(0xFF1C1C1E).withValues(alpha: 0.42)
-            : Colors.white.withValues(alpha: 0.38))
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.74)
+            : Colors.white.withValues(alpha: 0.76))
         : (isDark
-            ? const Color(0xFF1C1C1E).withValues(alpha: 0.90)
-            : Colors.white.withValues(alpha: 0.92));
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.92)
+            : Colors.white.withValues(alpha: 0.94));
 
     return DecoratedBox(
       decoration: BoxDecoration(

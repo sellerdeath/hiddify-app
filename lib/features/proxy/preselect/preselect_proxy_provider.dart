@@ -309,22 +309,21 @@ class OneUiPreselectServerCard extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: OneUiGlassSurface(
-            borderRadius: OneUiRadii.sheet,
-            blurSigma: 30,
-            child: Material(
-              color: Colors.transparent,
-              child: DraggableScrollableSheet(
-                initialChildSize: 0.72,
-                minChildSize: 0.45,
-                maxChildSize: 0.92,
-                expand: false,
-                builder: (_, scrollController) => Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: _PreselectServerListBody(
-                    scrollController: scrollController,
-                    onPicked: () => Navigator.of(ctx).pop(),
-                  ),
+          child: Material(
+            color: OneUiColors.cardColor(Theme.of(ctx).brightness),
+            borderRadius: BorderRadius.circular(OneUiRadii.sheet),
+            clipBehavior: Clip.antiAlias,
+            elevation: 8,
+            child: DraggableScrollableSheet(
+              initialChildSize: 0.72,
+              minChildSize: 0.45,
+              maxChildSize: 0.92,
+              expand: false,
+              builder: (_, scrollController) => Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: _PreselectServerListBody(
+                  scrollController: scrollController,
+                  onPicked: () => Navigator.of(ctx).pop(),
                 ),
               ),
             ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/theme/one_ui_theme.dart';
-import 'package:hiddify/core/widget/one_ui_components.dart';
 import 'package:hiddify/core/router/bottom_sheets/widgets/quick_settings_modal.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
@@ -43,13 +42,12 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
             12,
             12 + MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: OneUiGlassSurface(
-            borderRadius: OneUiRadii.sheet,
-            blurSigma: 30,
-            child: Material(
-              color: Colors.transparent,
-              child: child,
-            ),
+          child: Material(
+            color: OneUiColors.cardColor(Theme.of(context).brightness),
+            borderRadius: BorderRadius.circular(OneUiRadii.sheet),
+            clipBehavior: Clip.antiAlias,
+            elevation: 8,
+            child: child,
           ),
         ),
       ),
