@@ -139,9 +139,16 @@ class ProxyInfoDialog extends ConsumerWidget with PresLogger {
           }),
         ) ??
         outboundInfo;
+    final actionStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      minimumSize: Size.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
       title: _Header(proxy),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -153,6 +160,7 @@ class ProxyInfoDialog extends ConsumerWidget with PresLogger {
               OutboundInfoWidget(outboundInfo: proxy),
               _PsiphonCountry(proxy),
               if (_canShare(proxy)) _KeepLoaded(proxy),
+              const Gap(8),
             ],
           ),
         ),
@@ -160,17 +168,19 @@ class ProxyInfoDialog extends ConsumerWidget with PresLogger {
       actions: [
         if (_canShare(proxy)) ...[
           TextButton.icon(
+            style: actionStyle,
             onPressed: () => _edit(context, ref, proxy),
-            icon: const Icon(Icons.edit_rounded, size: 18),
+            icon: const Icon(Icons.edit_rounded, size: 17),
             label: Text(t.pages.proxies.single.edit),
           ),
           TextButton.icon(
+            style: actionStyle,
             onPressed: () => _share(ref, proxy),
-            icon: const Icon(Icons.ios_share_rounded, size: 18),
+            icon: const Icon(Icons.ios_share_rounded, size: 17),
             label: Text(t.pages.proxies.single.share),
           ),
         ],
-        TextButton(onPressed: context.pop, child: Text(t.common.close)),
+        TextButton(style: actionStyle, onPressed: context.pop, child: Text(t.common.close)),
       ],
     );
   }

@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: Build channel (prod or dev)
+        description: Core channel (dev = latest hiddify-core with XHTTP fixes, prod = stable)
         type: choice
-        default: prod
+        default: dev
         options:
-          - prod
           - dev
+          - prod
       target:
         description: Package type to build
         type: choice
@@ -20,7 +20,7 @@ on:
           - setup-exe
 
 env:
-  CHANNEL: ${{ inputs.channel || 'prod' }}
+  CHANNEL: ${{ inputs.channel || 'dev' }}
   SENTRY_DSN: ''
   IS_GITHUB_ACTIONS: 1
 

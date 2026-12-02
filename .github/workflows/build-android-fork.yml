@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: Build channel (prod or dev)
+        description: Core channel (dev = latest hiddify-core with XHTTP fixes, prod = stable)
         type: choice
-        default: prod
+        default: dev
         options:
-          - prod
           - dev
+          - prod
       abi:
         description: Target ABI (arm64 is fastest for modern phones)
         type: choice
@@ -19,7 +19,7 @@ on:
           - all
 
 env:
-  CHANNEL: ${{ inputs.channel || 'prod' }}
+  CHANNEL: ${{ inputs.channel || 'dev' }}
   SENTRY_DSN: ''
 
 jobs:
@@ -60,7 +60,6 @@ jobs:
         if: inputs.abi != 'all'
         run: |
           TARGET="lib/main_prod.dart"
-          if [ "$CHANNEL" != "prod" ]; then TARGET="lib/main.dart"; fi
           flutter build apk --release \
             --target "$TARGET" \
             --target-platform android-arm64 \
