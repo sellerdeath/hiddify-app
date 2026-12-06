@@ -306,8 +306,14 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isGlass = context.isLiquidGlass;
     final activeBg = isGlass
-        ? (isDark ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.84))
+        ? (isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.07))
         : theme.colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.14);
+    final activeFg = isGlass
+        ? (isDark ? Colors.white : const Color(0xFF111114))
+        : theme.colorScheme.primary;
+    final inactiveFg = isGlass
+        ? (isDark ? Colors.white.withValues(alpha: 0.70) : Colors.black.withValues(alpha: 0.70))
+        : theme.colorScheme.onSurfaceVariant;
 
     return SafeArea(
       top: false,
@@ -341,9 +347,7 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: i == selectedIndex ? activeBg : Colors.transparent,
                               borderRadius: BorderRadius.circular(26),
-                              border: i == selectedIndex && isGlass
-                                  ? Border.all(color: OneUiColors.glassBorderColor(theme.brightness))
-                                  : null,
+                              border: null,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -352,9 +356,7 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
                                 Icon(
                                   actions[i].icon,
                                   size: 22,
-                                  color: i == selectedIndex
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurfaceVariant,
+                                  color: i == selectedIndex ? activeFg : inactiveFg,
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
@@ -363,9 +365,7 @@ class _LiquidGlassPillNavBar extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelLarge?.copyWith(
-                                      color: i == selectedIndex
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.onSurfaceVariant,
+                                      color: i == selectedIndex ? activeFg : inactiveFg,
                                       fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w500,
                                     ),
                                   ),

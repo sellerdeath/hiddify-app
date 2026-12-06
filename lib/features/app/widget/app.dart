@@ -92,7 +92,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
         await ref
             .read(dialogNotifierProvider.notifier)
             .showNewVersion(
-              currentVersion: ref.read(appInfoProvider).requireValue.presentVersion,
+              currentVersion: Constants.forkVersion,
               newVersion: release,
               canIgnore: true,
             );
