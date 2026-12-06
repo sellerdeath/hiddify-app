@@ -114,8 +114,8 @@ class _OneUiGlassSurfaceState extends State<OneUiGlassSurface> {
         ? Colors.transparent
         : isGlass
         ? (isDark
-            ? const Color(0xFF1C1C1E).withValues(alpha: 0.74)
-            : Colors.white.withValues(alpha: 0.76))
+            ? const Color(0xFF16181C).withValues(alpha: 0.28)
+            : Colors.white.withValues(alpha: 0.40))
         : (isDark
             ? const Color(0xFF1C1C1E).withValues(alpha: 0.92)
             : Colors.white.withValues(alpha: 0.94));

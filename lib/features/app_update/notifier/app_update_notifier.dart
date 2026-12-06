@@ -1,6 +1,8 @@
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/localization/locale_preferences.dart';
+import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/model/environment.dart';
+import 'package:hiddify/features/app_update/data/github_release_parser.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/utils/preferences_utils.dart';
 import 'package:hiddify/features/app_update/data/app_update_data_providers.dart';
@@ -64,7 +66,7 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
           (remote) {
             try {
               final latestVersion = Version.parse(remote.version);
-              final currentVersion = Version.parse(appInfo.version);
+              final currentVersion = Version.parse(GithubReleaseParser.normalizeVersion(Constants.forkVersion));
               if (latestVersion > currentVersion) {
                 if (remote.version == _ignoreReleasePref.read()) {
                   loggy.debug("ignored release [${remote.version}]");

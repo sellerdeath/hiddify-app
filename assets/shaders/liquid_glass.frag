@@ -25,31 +25,35 @@ vec2 calcNormal(vec2 p, vec2 b, float r) {
   return len > 0.0001 ? n / len : vec2(0.0, 0.0);
 }
 
-// Wide multi-ring frosted blur scaled for high-DPI mobile screens (3x-3.5x DPR).
-vec3 sampleFrostedBlur(vec2 uv, vec2 px, float spread) {
-  vec3 acc = texture(uTexture, clamp(uv, vec2(0.002), vec2(0.998))).rgb * 0.16;
+vec3 sampleTex(vec2 uv) {
+  return texture(uTexture, clamp(uv, vec2(0.002), vec2(0.998))).rgb;
+}
+
+// Clean, low-smear dual-ring Gaussian blur so underlying cards remain recognizable.
+vec3 sampleLiquidBlur(vec2 uv, vec2 px, float spread) {
+  vec3 acc = sampleTex(uv) * 0.24;
   float r1 = spread * 0.45;
   float r2 = spread;
 
   // Inner ring (8 taps)
-  acc += texture(uTexture, clamp(uv + vec2( r1,  0.0) * px, vec2(0.002), vec2(0.998))).rgb * 0.07;
-  acc += texture(uTexture, clamp(uv + vec2(-r1,  0.0) * px, vec2(0.002), vec2(0.998))).rgb * 0.07;
-  acc += texture(uTexture, clamp(uv + vec2( 0.0,  r1) * px, vec2(0.002), vec2(0.998))).rgb * 0.07;
-  acc += texture(uTexture, clamp(uv + vec2( 0.0, -r1) * px, vec2(0.002), vec2(0.998))).rgb * 0.07;
-  acc += texture(uTexture, clamp(uv + vec2( r1 * 0.7,  r1 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.06;
-  acc += texture(uTexture, clamp(uv + vec2(-r1 * 0.7,  r1 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.06;
-  acc += texture(uTexture, clamp(uv + vec2( r1 * 0.7, -r1 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.06;
-  acc += texture(uTexture, clamp(uv + vec2(-r1 * 0.7, -r1 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.06;
+  acc += sampleTex(uv + vec2( r1,  0.0) * px) * 0.065;
+  acc += sampleTex(uv + vec2(-r1,  0.0) * px) * 0.065;
+  acc += sampleTex(uv + vec2( 0.0,  r1) * px) * 0.065;
+  acc += sampleTex(uv + vec2( 0.0, -r1) * px) * 0.065;
+  acc += sampleTex(uv + vec2( r1 * 0.707,  r1 * 0.707) * px) * 0.055;
+  acc += sampleTex(uv + vec2(-r1 * 0.707,  r1 * 0.707) * px) * 0.055;
+  acc += sampleTex(uv + vec2( r1 * 0.707, -r1 * 0.707) * px) * 0.055;
+  acc += sampleTex(uv + vec2(-r1 * 0.707, -r1 * 0.707) * px) * 0.055;
 
   // Outer ring (8 taps)
-  acc += texture(uTexture, clamp(uv + vec2( r2,  0.0) * px, vec2(0.002), vec2(0.998))).rgb * 0.045;
-  acc += texture(uTexture, clamp(uv + vec2(-r2,  0.0) * px, vec2(0.002), vec2(0.998))).rgb * 0.045;
-  acc += texture(uTexture, clamp(uv + vec2( 0.0,  r2) * px, vec2(0.002), vec2(0.998))).rgb * 0.045;
-  acc += texture(uTexture, clamp(uv + vec2( 0.0, -r2) * px, vec2(0.002), vec2(0.998))).rgb * 0.045;
-  acc += texture(uTexture, clamp(uv + vec2( r2 * 0.7,  r2 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.035;
-  acc += texture(uTexture, clamp(uv + vec2(-r2 * 0.7,  r2 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.035;
-  acc += texture(uTexture, clamp(uv + vec2( r2 * 0.7, -r2 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.035;
-  acc += texture(uTexture, clamp(uv + vec2(-r2 * 0.7, -r2 * 0.7) * px, vec2(0.002), vec2(0.998))).rgb * 0.035;
+  acc += sampleTex(uv + vec2( r2,  0.0) * px) * 0.04;
+  acc += sampleTex(uv + vec2(-r2,  0.0) * px) * 0.04;
+  acc += sampleTex(uv + vec2( 0.0,  r2) * px) * 0.04;
+  acc += sampleTex(uv + vec2( 0.0, -r2) * px) * 0.04;
+  acc += sampleTex(uv + vec2( r2 * 0.707,  r2 * 0.707) * px) * 0.03;
+  acc += sampleTex(uv + vec2(-r2 * 0.707,  r2 * 0.707) * px) * 0.03;
+  acc += sampleTex(uv + vec2( r2 * 0.707, -r2 * 0.707) * px) * 0.03;
+  acc += sampleTex(uv + vec2(-r2 * 0.707, -r2 * 0.707) * px) * 0.03;
 
   return acc;
 }
@@ -65,40 +69,51 @@ void main() {
   float r = min(uRadius, min(halfSize.x, halfSize.y));
 
   float d = sdRoundedBox(p, halfSize, r);
-  float rimWidth = clamp(min(safeSize.x, safeSize.y) * 0.28, 18.0, 44.0);
+  float rimWidth = clamp(min(safeSize.x, safeSize.y) * 0.28, 14.0, 32.0);
 
-  // Edge lensing + subtle RGB dispersion along the curved bevel
+  // Curved bevel refraction that bends text cleanly along top/bottom edges
   float edgeBand = 1.0 - smoothstep(0.0, rimWidth, abs(d));
   float lensStrength = edgeBand * edgeBand;
   vec2 normal = calcNormal(p, halfSize, r);
 
-  vec2 refractOffset = -normal * (lensStrength * 26.0) * px;
-  vec2 chromaOffset = -normal * (lensStrength * 5.0) * px;
+  vec2 centerMag = -p * 0.010 * px;
+  vec2 refractOffset = -normal * (lensStrength * 28.0) * px + centerMag;
+  vec2 chromaOffset = -normal * (lensStrength * 6.0) * px;
 
-  float blurSpread = clamp(min(safeSize.x, safeSize.y) * 0.14, 14.0, 26.0);
-  vec3 baseBlur = sampleFrostedBlur(uv + refractOffset, px, blurSpread);
-  float rChan = texture(uTexture, clamp(uv + refractOffset + chromaOffset, vec2(0.002), vec2(0.998))).r;
-  float bChan = texture(uTexture, clamp(uv + refractOffset - chromaOffset, vec2(0.002), vec2(0.998))).b;
+  float blurSpread = clamp(min(safeSize.x, safeSize.y) * 0.065, 5.0, 10.0);
+  vec3 baseBlur = sampleLiquidBlur(uv + refractOffset, px, blurSpread);
+  float rChan = sampleTex(uv + refractOffset + chromaOffset).r;
+  float bChan = sampleTex(uv + refractOffset - chromaOffset).b;
+
   vec3 refracted = vec3(
-    mix(baseBlur.r, rChan, edgeBand * 0.55),
+    mix(baseBlur.r, rChan, edgeBand * 0.60),
     baseBlur.g,
-    mix(baseBlur.b, bChan, edgeBand * 0.55)
+    mix(baseBlur.b, bChan, edgeBand * 0.60)
   );
 
-  // High-readability frosted glass tint so icons and labels stay 100% legible
-  vec3 tint = uIsDark > 0.5 ? vec3(0.11, 0.11, 0.12) : vec3(0.98, 0.98, 0.99);
-  float tintAlpha = uIsDark > 0.5 ? 0.64 : 0.68;
+  // Preserve color vibrancy behind the glass
+  float luma = dot(refracted, vec3(0.299, 0.587, 0.114));
+  refracted = mix(vec3(luma), refracted, 1.15);
+
+  // Crystal-clear dark & light glass tint matching Ded AI Android video
+  vec3 tint = uIsDark > 0.5 ? vec3(0.09, 0.10, 0.12) : vec3(0.98, 0.99, 1.0);
+  float tintAlpha = uIsDark > 0.5 ? 0.22 : 0.34;
   vec3 color = mix(refracted, tint, tintAlpha);
 
-  // Directional specular rim highlight (Apple Liquid Glass light edge)
+  if (uIsDark > 0.5) {
+    color += vec3(0.025);
+  }
+
+  // Crisp 1px specular glass border + directional top-left / bottom-right sheen
   vec2 lightDir = normalize(vec2(-0.70, -0.71));
   float specTopLeft = pow(max(dot(normal, lightDir), 0.0), 2.0);
   float specBottomRight = pow(max(dot(normal, -lightDir), 0.0), 2.5);
-  float rimLine = 1.0 - smoothstep(0.0, 3.0, abs(d));
+  float rimLine = 1.0 - smoothstep(0.0, 1.8, abs(d));
 
-  float highlightIntensity = uIsDark > 0.5 ? 0.42 : 0.85;
-  color += vec3(1.0) * (rimLine * (specTopLeft * highlightIntensity + specBottomRight * highlightIntensity * 0.45));
-  color += vec3(1.0) * (edgeBand * specTopLeft * (uIsDark > 0.5 ? 0.08 : 0.16));
+  float baseRim = uIsDark > 0.5 ? 0.15 : 0.32;
+  float highlightIntensity = uIsDark > 0.5 ? 0.48 : 0.90;
+  color += vec3(1.0) * (rimLine * (baseRim + specTopLeft * highlightIntensity + specBottomRight * highlightIntensity * 0.45));
+  color += vec3(1.0) * (edgeBand * specTopLeft * (uIsDark > 0.5 ? 0.06 : 0.12));
 
   fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

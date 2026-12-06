@@ -1,6 +1,12 @@
 name: Build Android APK (Fork)
 
 on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       channel:
@@ -17,6 +23,11 @@ on:
         options:
           - arm64
           - all
+      release_tag:
+        description: Optional GitHub Release tag (e.g. v5.9.16) to publish APK directly
+        type: string
+        required: false
+        default: ''
 
 env:
   CHANNEL: ${{ inputs.channel || 'dev' }}
@@ -27,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v6
 
@@ -46,6 +57,20 @@ jobs:
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: platform-tools
+
+      - name: Set up Android signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "${{ runner.temp }}/fork-release.jks"
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=hiddify-fork\nstoreFile=%s/fork-release.jks\n' \
+              "$KEYSTORE_PASS" "$KEYSTORE_PASS" "${{ runner.temp }}" > android/key.properties
+            echo "Configured persistent release keystore."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; falling back to debug keystore."
+          fi
 
       - name: Set up Flutter and prepare Android core
         uses: ./.github/actions/setup-flutter
@@ -90,3 +115,15 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+          else
+            gh release create "$TAG" out/*.apk --title "$TAG" --generate-notes
+          fi
